@@ -1,5 +1,6 @@
 // The single list of pieces shown in the gallery.
 // To add a piece: create pieces/<slug>/index.html and add one line below.
+// Slugs follow shape_vN (lowercase English), e.g. heart_v1, heart_v2.
 window.PIECES = [
-  { slug: "heart", title: "I love you", description: "Hundreds of glowing words forming a slowly turning heart." },
+  { slug: "heart_v1", title: "heart_v1", description: "Glowing \"I love you\" words flowing along a heart." },
 ];

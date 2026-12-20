@@ -31,14 +31,13 @@ body {
   color: #fff;
 }
 
-/* Full-screen 3D stage; perspective is set from JS to match the heart size. */
+/* Full-screen stage; the heart stays fixed at its center. */
 .stage {
   position: fixed;
   inset: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  perspective: 1400px;
 }
 
 /* Zero-size anchor at the screen center; every word is placed relative to it. */
@@ -46,14 +45,6 @@ body {
   position: relative;
   width: 0;
   height: 0;
-  transform-style: preserve-3d;
-  animation: heart-spin 16s linear infinite;
-  will-change: transform;
-}
-
-@keyframes heart-spin {
-  from { transform: rotateY(0deg); }
-  to   { transform: rotateY(360deg); }
 }
 
 /* Style values taken from the reference reel, then adjusted for placement. */
@@ -67,8 +58,7 @@ body {
   white-space: nowrap;
   text-shadow: 0 0 10px #fff;
   transform-origin: 0 0;
-  backface-visibility: visible;
-  -webkit-backface-visibility: visible;
+  will-change: transform; /* own layer: moving the word never repaints the glow */
   pointer-events: none;
   user-select: none;
   -webkit-user-select: none;

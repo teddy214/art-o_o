@@ -24,13 +24,15 @@ Double-click `index.html`. It works straight from `file://` — no server, build
 
 ## Add a new piece
 
+Naming rule: pieces are named `shape_vN` in lowercase English (e.g. `heart_v1`, `heart_v2`); a new take on the same shape gets the next number.
+
 1. Create a folder `pieces/<slug>/` with an `index.html` (plus any CSS/JS it needs).
    Keep everything for that piece inside its own folder, and link back with
    `<a href="../../index.html">&larr; art o_o</a>`.
 2. Add one line to the `window.PIECES` array in `pieces.js`:
 
    ```js
-   { slug: "<slug>", title: "Piece title", description: "One-line description." },
+   { slug: "heart_v2", title: "heart_v2", description: "One-line description." },
    ```
 
 That's it — the gallery card is generated from that line.
@@ -42,7 +44,7 @@ index.html        gallery page
 gallery.css       gallery styles
 gallery.js        builds cards from pieces.js
 pieces.js         the list of pieces (edit this to add one)
-pieces/heart/     "I love you" glowing heart
+pieces/heart_v1/  "I love you" words flowing along a heart
 ```
 
 Plain HTML/CSS/JS only: no frameworks, no modules, no external resources.
