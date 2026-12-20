@@ -37,6 +37,10 @@ Naming rule: pieces are named `shape_vN` in lowercase English (e.g. `heart_v1`, 
 
 That's it — the gallery card is generated from that line.
 
+## Private pieces
+
+The `private/` folder is local-only: it is listed in `.gitignore`, so nothing inside it is ever committed or published. Pieces there live in `private/<slug>/` and are listed in `private/pieces.local.js` (`window.PRIVATE_PIECES`, same format as `pieces.js`). The gallery shows them with a small "private" tag when the file exists, and simply shows the public pieces when it doesn't.
+
 ## Structure
 
 ```

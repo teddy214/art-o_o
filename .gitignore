@@ -5,3 +5,6 @@ Thumbs.db
 .idea/
 *.swp
 *.log
+
+# Local-only private pieces (never committed)
+private/
