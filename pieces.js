@@ -6,4 +6,5 @@ window.PIECES = [
   { slug: "quantum_love", title: "Quantum Love", description: "Eighteen pulsing red hearts spiral out of the dark." },
   { slug: "christmas_tree_v1", title: "christmas_tree_v1", description: "A spinning ASCII Christmas tree grows beneath falling snow." },
   { slug: "fireworks_v1", title: "fireworks_v1", description: "Golden ASCII fireworks bloom and drift over a city river." },
+  { slug: "snow_globe_v1", title: "snow_globe_v1", description: "Snowflakes gather into a fleeting companion inside an ASCII snow globe." },
 ];
