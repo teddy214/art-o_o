@@ -1,0 +1,22 @@
+body {
+  margin: 0;
+  overflow: hidden;
+  background: #03040b;
+  font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+}
+a {
+  position: fixed;
+  z-index: 1;
+  top: max(14px, env(safe-area-inset-top));
+  left: max(16px, env(safe-area-inset-left));
+  color: #abb3c0;
+  text-decoration: none;
+  font-size: 14px;
+  text-shadow: 0 1px 4px #000;
+}
+a:hover, a:focus-visible { color: white; }
+main {
+  position: fixed;
+  inset: 0;
+}
+canvas { display: block; width: 100%; height: 100%; }

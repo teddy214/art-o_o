@@ -8,4 +8,5 @@ window.PIECES = [
   { slug: "fireworks_v1", title: "fireworks_v1", description: "Golden ASCII fireworks bloom and drift over a city river." },
   { slug: "snow_globe_v1", title: "snow_globe_v1", description: "Snowflakes gather into a fleeting companion inside an ASCII snow globe." },
   { slug: "london_eye_v1", title: "london_eye_v1", description: "Turquoise and violet fireworks spiral above the London Eye." },
+  { slug: "big_ben_v1", title: "big_ben_v1", description: "Crimson fans and golden fireworks light up Big Ben and the Thames." },
 ];
