@@ -110,6 +110,7 @@
     }
   });
 
+  let fontSize,spacing;
   let cols,rows,unit,left,top,depth,letters,colors,glows,flakes,ground;
   function fit() {
     const w=canvas.clientWidth,h=canvas.clientHeight;
@@ -117,6 +118,8 @@
     canvas.width=Math.round(w*dpr);
     canvas.height=Math.round(h*dpr);
     unit=Math.min(canvas.width/87,canvas.height/105);
+    fontSize=Math.min(canvas.width/18,Math.max(15*dpr,4.5*unit));
+    spacing=fontSize*0.78;
     cols=Math.ceil(canvas.width/unit);
     rows=Math.ceil(canvas.height/(1.5*unit));
     left=cols>>1;
@@ -168,9 +171,10 @@
       } else if(p.kind==="gift") {
         y+=5*(1-smooth(age/0.52));
       } else if(p.kind==="lamp") {
-        const bright=Math.sin(t*3+p.phase);
-        if(bright>0.24) glow=bright>0.83 ? 3 : 2;
-        else color=6;
+        const pulse=0.5+0.5*Math.sin(t*(2.7+0.14*p.phase)+p.phase);
+        glow=4+Math.round(12*pulse*pulse);
+        if(pulse>0.62) color=9;
+        else if(pulse<0.24) color=7;
       } else if(p.kind==="ball") {
         color+=Math.round(2*light);
         if(Math.sin(p.phase+t)>0.95) color++;
@@ -187,17 +191,24 @@
         }
       }
     }
-    // Keep the lettering legible over the dotted snowfield.
-    if(t>13) {
-      const half = Math.ceil((message.length+2)*smooth((t-13)/0.4));
-      for(let y=64;y<=66;y++) {
-        const offset=(Math.round(top+y)*cols)+left;
-        depth.fill(-100,offset-half,offset+half+1);
-      }
-    }
+  }
+
+  function greeting(t) {
+    if(t<=13) return;
+    const x=canvas.width/2, y=(top+66)*unit*1.5;
+    const width=spacing*(message.length+1);
+    ctx.save();
+    ctx.fillStyle="#060910ed";
+    ctx.fillRect(x-width/2,y-fontSize*0.72,width,fontSize*1.44);
+    ctx.font='bold '+fontSize+'px Menlo, "Courier New", monospace';
+    ctx.textAlign="center";
+    ctx.textBaseline="middle";
+    ctx.shadowBlur=fontSize*0.4;
     for(let i=0;i<message.length && i<(t-13)*6;i++) {
-      put(left-message.length+1+i*2,top+65,60,glyphs.indexOf(message[i]),[7,4,12][i%3],1);
+      ctx.shadowColor=ctx.fillStyle=["#ffe18c","#7befae","#ff7970"][i%3];
+      ctx.fillText(message[i],x+(i-(message.length-1)/2)*spacing,y);
     }
+    ctx.restore();
   }
 
   function draw() {
@@ -208,12 +219,14 @@
       const x=(i%cols)*unit,y=Math.floor(i/cols)*unit*1.5;
       const g=letters[i],color=colors[i];
       if(glows[i]) {
-        const radius=unit*(1.3+0.72*glows[i]);
-        ctx.globalAlpha=0.115*glows[i];
+        const bulb=glows[i]>=4;
+        const radius=unit*(bulb ? 1.8+0.17*glows[i] : 1.3+0.72*glows[i]);
+        ctx.globalAlpha=bulb ? glows[i]/16 : 0.115*glows[i];
         ctx.drawImage(halo,x+unit/2-radius,y+unit*0.75-radius,radius*2,radius*2);
         ctx.globalAlpha=1;
       }
-      ctx.drawImage(atlas,g*cw,color*ch,cw,ch,x,y,unit,unit*1.5);
+      const extra=glows[i]>=4 ? (glows[i]-4)*unit/40 : 0;
+      ctx.drawImage(atlas,g*cw,color*ch,cw,ch,x-extra/2,y-extra*0.75,unit+extra,(unit+extra)*1.5);
     }
   }
 
@@ -224,6 +237,7 @@
       previous=now;
       scene(elapsed);
       draw();
+      greeting(elapsed);
     }
     requestAnimationFrame(frame);
   }
