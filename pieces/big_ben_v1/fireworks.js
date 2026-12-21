@@ -55,7 +55,7 @@
     scale=Math.min(canvas.width/625,canvas.height/684);
     width=canvas.width/scale;
     height=canvas.height/scale;
-    horizon=Math.min(height*0.81,height/2+275);
+    horizon=Math.min(height*0.81,height/2+370);
     const base=horizon-12;
     const half=width/2;
     seed=9102;
@@ -150,11 +150,14 @@
     }
   }
 
-  const focus=()=>-Math.min(width*0.16,112);
+  const focus=()=>-Math.min(width*0.16,195);
 
   function landmark() {
     sky.save();
-    sky.translate(Math.min(width*0.29,220),horizon-6);
+    // Scale from the waterfront so the tower and palace stay connected.
+    const zoom=Math.min(2.1,(horizon-90)/292);
+    sky.translate(Math.min(width*0.305,315),horizon-6);
+    sky.scale(zoom,zoom);
     const amber="#e19045", gold="#ffe09a", shade="#482e2b";
     function rect(x,y,w,h,color) {
       sky.fillStyle=color;
@@ -282,7 +285,7 @@
   }
 
   function display(t,clock) {
-    const x=focus(),y=horizon-Math.min(352,height*0.47);
+    const x=focus(),y=height*0.345;
     let light=0;
     for(const [start,dx,dy,r,color] of [[2.4,0,0,190,3],[3.1,-96,39,102,1],
       [3.65,100,12,118,7],[8.8,-85,-25,115,3],[9.35,90,-24,130,3],[10.2,0,-22,203,1]]) {
