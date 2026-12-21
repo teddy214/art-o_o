@@ -55,7 +55,7 @@
     scale=Math.min(canvas.width/625,canvas.height/684);
     width=canvas.width/scale;
     height=canvas.height/scale;
-    horizon=Math.min(height*0.81,height/2+275);
+    horizon=Math.min(height*0.81,height/2+370);
     const base=horizon-12;
     const half=width/2;
     seed=9102;
@@ -150,8 +150,15 @@
     }
   }
 
-  const focus=()=>Math.min(72,width*0.11);
-  const hub=()=>-Math.min(186,width*0.27);
+  // Stack the show above the wheel on phones, and alongside it on wide screens.
+  const focus=()=>Math.min(190,width*0.16,width/2-226);
+  const wheelScale=()=>Math.min(2.1,1.38+(width-625)/930+(height-684)/900);
+  function placeWheel(context,base) {
+    const zoom=wheelScale();
+    const x=-Math.min(340,width*0.265,width/2-112*zoom-12);
+    context.translate(x,base-14-117*zoom);
+    context.scale(zoom,zoom);
+  }
 
   function landmark() {
     // Embankment and the dark arches of the bridge.
@@ -172,7 +179,7 @@
       sky.fillText("*",x-2,-44);
     }
     line(-width/2,-32,width/2,-32,"#81d9ff",1.6);
-    sky.translate(hub(),-131);
+    placeWheel(sky,0);
     sky.shadowColor="#6543ff";
     sky.shadowBlur=8*scale;
     for(const r of [94,99,102]) {
@@ -191,7 +198,7 @@
 
   function wheel(t) {
     ctx.save();
-    ctx.translate(hub(),horizon-131);
+    placeWheel(ctx,horizon);
     for(let i=0;i<32;i++) {
       const a=i*tau/32+t*0.035;
       const x=Math.cos(a),y=Math.sin(a);
@@ -247,20 +254,21 @@
 
   function display(t,clock) {
     wheel(clock);
-    const x=focus(),y=horizon-Math.min(369,height*0.46);
+    const x=focus(),y=Math.max(239,height*0.24);
+    const offset=Math.min(x,width/2-272);
     const light=[2.6,3.4,4.2,8,9.1,10].reduce((sum,start)=>
       sum+(t<start?0:Math.exp(-(t-start)*1.15)),0);
     river(clock,light);
-    launch(t,2.6,-40,x,y,5);
+    launch(t,2.6,x*0.8,x,y,5);
     ring(t-2.6,x,y,208,6,0.73);
     ring(t-3.4,x,y,145,4,-0.92);
     ring(t-4.2,x,y,77,5,1.1);
     glitter(t-4.1,x,y,147,6);
     glitter(t-5.2,x,y,62,4);
-    glitter(t-11.1,0,y-74,105,5);
+    glitter(t-11.1,offset,y-74,105,5);
     for(const [start,dx,dy,r,color] of [[8,-166,23,133,5],[9.1,117,14,140,6],[10,0,-74,159,4]]) {
-      launch(t-start+1.9,1.9,dx*0.3,dx,y+dy,color);
-      ring(t-start,dx,y+dy,r,color,dx<0?-0.67:0.67);
+      launch(t-start+1.9,1.9,offset+dx*0.3,offset+dx,y+dy,color);
+      ring(t-start,offset+dx,y+dy,r,color,dx<0?-0.67:0.67);
     }
   }
 
