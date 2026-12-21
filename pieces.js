@@ -3,4 +3,5 @@
 // Slugs follow shape_vN (lowercase English), e.g. heart_v1, heart_v2.
 window.PIECES = [
   { slug: "heart_v1", title: "heart_v1", description: "Glowing \"I love you\" words flowing along a heart." },
+  { slug: "quantum_love", title: "Quantum Love", description: "Eighteen pulsing red hearts spiral out of the dark." },
 ];
