@@ -2,7 +2,7 @@
 // To add a piece: create pieces/<slug>/index.html and add one line below.
 // Slugs follow shape_vN (lowercase English), e.g. heart_v1, heart_v2.
 window.PIECES = [
-  { slug: "heart_v1", title: "heart_v1", description: "A heart-shaped ribbon of glowing \"I love you\" words, twisting in place." },
+  { slug: "heart_v1", title: "heart_v1", description: "A heart-shaped ribbon of glowing \"I love you\" words, flowing around the heart." },
   { slug: "quantum_love", title: "Quantum Love", description: "Eighteen pulsing red hearts spiral out of the dark." },
   { slug: "christmas_tree_v1", title: "christmas_tree_v1", description: "A spinning ASCII Christmas tree grows beneath falling snow." },
 ];
