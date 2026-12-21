@@ -1,11 +1,16 @@
-// heart_v1: a fixed heart outline drawn by "I love you" words that keep
-// flowing along it like train cars. Each frame only the words' transforms
-// change, so the browser never has to recompute layout.
+// heart_v1: a fixed heart drawn as a thick ribbon of "I love you" words.
+// Words never move. Each slice of the ribbon (3-4 words across its width)
+// swings around its own vertical axis (CSS rotateY), and the swing starts a
+// little later at each step along the curve, so a twist travels around the
+// heart. This script only places the words and sets their order (--i);
+// the motion itself is a CSS animation.
 (function () {
   "use strict";
 
   var TEXT = "I love you";
-  var MAX_STEP_SEC = 0.1; // clamp frame gaps (e.g. returning from a background tab)
+  var TILT_DEG = -30;   // rotateZ from the reference style
+  var CYCLE_SEC = 20;   // one full swing there and back (2 x 10 s alternate)
+  var PERSPECTIVE_EM = 28; // must match perspective(28em) in heart.css
 
   var heart = document.getElementById("heart");
 
@@ -18,63 +23,63 @@
     };
   }
 
-  // Resample the closed curve into TABLE_N points spaced evenly by arc length,
-  // so a word moving at a constant fraction per second moves at constant speed
-  // and the last point connects seamlessly to the first.
-  var TABLE_N = 1024;
-  var tableX = new Float32Array(TABLE_N);
-  var tableY = new Float32Array(TABLE_N);
-  var CURVE_LEN = 0;
-  var CURVE_W = 32;
-  var CURVE_H = 0;
-  var CURVE_MID_Y = 0;
-  (function buildTable() {
+  // Sample the closed curve evenly by arc length (screen orientation: y down).
+  function sampleCurve(count) {
     var FINE = 4096;
-    var xs = [], ys = [], lens = [];
-    var len = 0, minY = Infinity, maxY = -Infinity;
+    var pts = [], lens = [0], len = 0, minY = Infinity, maxY = -Infinity;
     for (var i = 0; i <= FINE; i++) {
       var p = heartPoint((i / FINE) * Math.PI * 2);
-      if (i > 0) len += Math.hypot(p.x - xs[i - 1], p.y - ys[i - 1]);
-      xs.push(p.x); ys.push(p.y); lens.push(len);
-      minY = Math.min(minY, p.y); maxY = Math.max(maxY, p.y);
+      p.y = -p.y;
+      if (i > 0) len += Math.hypot(p.x - pts[i - 1].x, p.y - pts[i - 1].y);
+      lens[i] = len;
+      pts.push(p);
+      minY = Math.min(minY, p.y);
+      maxY = Math.max(maxY, p.y);
     }
-    CURVE_LEN = len;
-    CURVE_H = maxY - minY;
-    CURVE_MID_Y = (maxY + minY) / 2;
-    var j = 0;
-    for (var k = 0; k < TABLE_N; k++) {
-      var target = (k / TABLE_N) * len;
-      while (lens[j + 1] < target) j++;
-      var span = lens[j + 1] - lens[j] || 1;
-      var a = (target - lens[j]) / span;
-      tableX[k] = xs[j] + (xs[j + 1] - xs[j]) * a;
-      tableY[k] = ys[j] + (ys[j + 1] - ys[j]) * a;
+    function at(target) {
+      var j = 0;
+      while (j < FINE && lens[j + 1] < target) j++;
+      var a = (target - lens[j]) / ((lens[j + 1] - lens[j]) || 1);
+      return { x: pts[j].x + (pts[j + 1].x - pts[j].x) * a, y: pts[j].y + (pts[j + 1].y - pts[j].y) * a };
     }
-  })();
-
-  // Point at arc fraction f (any real number; wraps around). Writes into out.
-  function sample(f, out) {
-    var pos = (f - Math.floor(f)) * TABLE_N;
-    var i = Math.floor(pos);
-    var a = pos - i;
-    var i0 = i % TABLE_N;
-    var i1 = (i + 1) % TABLE_N;
-    out.x = tableX[i0] + (tableX[i1] - tableX[i0]) * a;
-    out.y = tableY[i0] + (tableY[i1] - tableY[i0]) * a;
+    var out = [];
+    for (var k = 0; k < count; k++) {
+      var s = (k / count) * len;
+      var p = at(s);
+      // Normal from the chord around this point (smooth through the two cusps).
+      var a = at((s - len * 0.01 + len) % len), b = at((s + len * 0.01) % len);
+      var tx = b.x - a.x, ty = b.y - a.y, tl = Math.hypot(tx, ty) || 1;
+      out.push({ x: p.x, y: p.y - (minY + maxY) / 2, nx: -ty / tl, ny: tx / tl });
+    }
+    out.height = maxY - minY;
+    return out;
   }
 
-  // Layout settings. Narrow screens get fewer words so phones stay smooth.
-  // Layers go back to front: smaller, dimmer and slower at the back.
-  var LAYERS = [
-    { scale: 0.88, alpha: 0.6,  period: 23 },
-    { scale: 0.92, alpha: 0.75, period: 21.5 },
-    { scale: 0.96, alpha: 0.88, period: 20 },
-    { scale: 1.0,  alpha: 1.0,  period: 18.5 }
-  ];
-  function getRings(vw, vh) {
+  // Narrow screens get fewer words so phones stay smooth.
+  function getLayout(vw, vh) {
     return Math.min(vw, vh) < 600
-      ? [{ scale: 1, count: 22 }, { scale: 0.62, count: 13 }]                               // 4 x 35 = 140
-      : [{ scale: 1, count: 34 }, { scale: 0.72, count: 24 }, { scale: 0.44, count: 14 }];  // 4 x 72 = 288
+      ? { slices: 44, rows: 3 }   // 132 words
+      : { slices: 66, rows: 4 };  // 264 words
+  }
+
+  // Half-width/half-height of a word's projected corners for rotateY 0..180deg
+  // under perspective(p), after the fixed tilt. Mirrors the CSS transforms.
+  function swingExtent(w, h, p) {
+    var tilt = TILT_DEG * Math.PI / 180, ct = Math.cos(tilt), st = Math.sin(tilt);
+    var mx = 0, my = 0;
+    for (var deg = 0; deg <= 180; deg += 5) {
+      var th = deg * Math.PI / 180;
+      for (var cx = -1; cx <= 1; cx += 2) {
+        for (var cy = -1; cy <= 1; cy += 2) {
+          var x = cx * w / 2, y = cy * h / 2;
+          var k = p / (p + x * Math.sin(th));   // depth after rotateY, then perspective
+          var px = x * Math.cos(th) * k, py = y * k;
+          mx = Math.max(mx, Math.abs(px * ct - py * st));
+          my = Math.max(my, Math.abs(px * st + py * ct));
+        }
+      }
+    }
+    return { x: mx, y: my };
   }
 
   function measureWord(fontPx) {
@@ -82,6 +87,8 @@
     probe.className = "love-word";
     probe.style.fontSize = fontPx + "px";
     probe.style.visibility = "hidden";
+    probe.style.position = "absolute"; // shrink-to-fit: #heart itself is zero-width
+    probe.style.animation = "none";
     probe.textContent = TEXT;
     heart.appendChild(probe);
     var size = { w: probe.offsetWidth, h: probe.offsetHeight };
@@ -89,90 +96,62 @@
     return size;
   }
 
-  var words = [];   // { el, scale, base, period, half }
-  var unit = 1;     // px per curve unit
-  var offsetY = 0;  // px, shifts the heart below the back link
-
   function build() {
     var vw = window.innerWidth;
     var vh = window.innerHeight;
-    var rings = getRings(vw, vh);
+    var layout = getLayout(vw, vh);
 
     // Font follows the short side of the screen, capped at the reference 1.4rem.
     var fontPx = Math.max(10, Math.min(22, Math.min(vw, vh) / 34));
     var word = measureWord(fontPx);
+    var rowGap = word.h * 0.8;
+    var ribbonHalf = rowGap * (layout.rows - 1) / 2;
 
-    // Words turn with the curve, so reserve room for a word sticking out in
-    // any direction, then fit the curve into what is left.
-    var margin = word.w * 0.45;
+    // Largest screen footprint of one tilted word over its whole swing
+    // (perspective makes the near edge grow), plus half the ribbon width.
+    var ext = swingExtent(word.w, word.h, PERSPECTIVE_EM * fontPx);
+    var marginX = ext.x + ribbonHalf;
+    var marginY = ext.y + ribbonHalf;
+
+    var curve = sampleCurve(layout.slices);
     var topBar = 48;
-    unit = Math.min(
-      (vw * 0.96 - 2 * margin) / CURVE_W,
-      (vh * 0.96 - topBar - 2 * margin) / CURVE_H
-    );
-    unit = Math.max(unit, 4);
-    offsetY = topBar / 2;
+    var unit = Math.max(4, Math.min(
+      (vw * 0.96 - 2 * marginX) / 32,
+      (vh * 0.96 - topBar - 2 * marginY) / curve.height
+    ));
+    var offsetY = topBar / 2;
+
+    // Phase step so the twist wraps seamlessly once around the heart.
+    heart.style.setProperty("--step", (-CYCLE_SEC / layout.slices).toFixed(4) + "s");
 
     var frag = document.createDocumentFragment();
-    words = [];
-    for (var l = 0; l < LAYERS.length; l++) {
-      var layer = LAYERS[l];
-      for (var r = 0; r < rings.length; r++) {
-        var ring = rings[r];
-        var scale = ring.scale * layer.scale;
-        // The word's tilt follows the chord across a span a bit longer than the
-        // word itself (as an arc fraction), so it turns smoothly through the
-        // two cusps (top dip and bottom tip) instead of snapping.
-        var half = (word.w * 0.75) / (CURVE_LEN * scale * unit);
-        var stagger = (l * 0.37 + r * 0.21) / ring.count; // keep layers from lining up
+    for (var i = 0; i < curve.length; i++) {
+      var c = curve[i];
+      for (var r = 0; r < layout.rows; r++) {
+        var off = (r - (layout.rows - 1) / 2) * rowGap;   // across the ribbon (curve normal)
+        var x = c.x * unit + c.nx * off;
+        var y = c.y * unit + c.ny * off + offsetY;
 
-        for (var i = 0; i < ring.count; i++) {
-          var el = document.createElement("span");
-          el.className = "love-word";
-          el.textContent = TEXT;
-          el.style.fontSize = fontPx + "px";
-          el.style.opacity = (layer.alpha * (0.8 + 0.2 * ((i * 7 + l * 3) % 5) / 4)).toFixed(2);
-          frag.appendChild(el);
-          words.push({ el: el, scale: scale, base: i / ring.count + stagger, period: layer.period, half: half });
-        }
+        // Outer: fixed spot and tilt. Inner: the swinging word.
+        var slot = document.createElement("span");
+        slot.className = "love-slot";
+        slot.style.transform =
+          "translate(" + x.toFixed(1) + "px," + y.toFixed(1) + "px) rotate(" + TILT_DEG + "deg) translate(-50%,-50%)";
+
+        var w = document.createElement("span");
+        w.className = "love-word";
+        w.textContent = TEXT;
+        w.style.fontSize = fontPx + "px";
+        w.style.setProperty("--i", i);
+
+        slot.appendChild(w);
+        frag.appendChild(slot);
       }
     }
 
     heart.textContent = "";
     heart.appendChild(frag);
-    heart.setAttribute("data-word-count", String(words.length));
-    render();
-  }
-
-  var elapsed = 0; // seconds of motion; kept across rebuilds so resizing doesn't jump
-  var p = { x: 0, y: 0 }, a = { x: 0, y: 0 }, b = { x: 0, y: 0 };
-
-  function render() {
-    for (var n = 0; n < words.length; n++) {
-      var w = words[n];
-      var f = w.base + elapsed / w.period;
-      sample(f, p);
-      sample(f - w.half, a);
-      sample(f + w.half, b);
-      var k = w.scale * unit;
-      var x = p.x * k;
-      var y = -(p.y - CURVE_MID_Y) * k + offsetY;
-      // Screen y points down, so flip the curve's y for the direction.
-      var angle = Math.atan2(-(b.y - a.y), b.x - a.x);
-      w.el.style.transform =
-        "translate3d(" + x.toFixed(1) + "px," + y.toFixed(1) + "px,0) rotate(" +
-        angle.toFixed(4) + "rad) translate(-50%,-50%)";
-    }
-  }
-
-  var lastTime = null;
-  function frame(now) {
-    if (lastTime !== null) {
-      elapsed += Math.min((now - lastTime) / 1000, MAX_STEP_SEC);
-    }
-    lastTime = now;
-    render();
-    requestAnimationFrame(frame);
+    heart.setAttribute("data-word-count", String(curve.length * layout.rows));
   }
 
   // Rebuild on any viewport size change (window resize, phone rotation).
@@ -193,7 +172,6 @@
   }
 
   build();
-  requestAnimationFrame(frame);
   window.addEventListener("resize", onResize);
   window.addEventListener("orientationchange", onResize);
 })();

@@ -47,19 +47,36 @@ body {
   height: 0;
 }
 
-/* Style values taken from the reference reel, then adjusted for placement. */
-.love-word {
+/* Fixed spot and tilt of one word; set from JS, never animated. */
+.love-slot {
   position: absolute;
   left: 0;
   top: 0;
+  transform-origin: 0 0;
+}
+
+/* Style values taken from the reference reel. Each word swings around its own
+   vertical axis; --i (order along the curve) staggers the start so a twist
+   travels around the heart. --step is set from JS so the wave wraps seamlessly. */
+.love-word {
+  display: block;
   color: #ea80b0;
   font-size: 1.4rem; /* overridden from JS to fit the screen */
   letter-spacing: 2px;
   white-space: nowrap;
   text-shadow: 0 0 10px #fff;
-  transform-origin: 0 0;
-  will-change: transform; /* own layer: moving the word never repaints the glow */
+  backface-visibility: visible;
+  -webkit-backface-visibility: visible;
+  animation: ribbon-twist 10000ms infinite alternate ease-in-out;
+  animation-delay: calc(var(--i, 0) * var(--step, -300ms));
+  will-change: transform;
   pointer-events: none;
   user-select: none;
   -webkit-user-select: none;
+}
+
+/* Front face -> edge-on (a thin glowing line) -> back face, and back again. */
+@keyframes ribbon-twist {
+  from { transform: perspective(28em) rotateY(0deg); }   /* em: depth scales with the word */
+  to   { transform: perspective(28em) rotateY(180deg); }
 }
