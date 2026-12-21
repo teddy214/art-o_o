@@ -39,7 +39,9 @@ That's it — the gallery card is generated from that line.
 
 ## Private pieces
 
-The `private/` folder is local-only: it is listed in `.gitignore`, so nothing inside it is ever committed or published. Pieces there live in `private/<slug>/` and are listed in `private/pieces.local.js` (`window.PRIVATE_PIECES`, same format as `pieces.js`). The gallery shows them with a small "private" tag when the file exists, and simply shows the public pieces when it doesn't.
+The public repository ignores `private/`. On the owner's Mac, this folder has its own local Git history and no remote. Use `git -C private status` to check it separately.
+
+Private pieces live in `private/<slug>/` and are listed in `private/pieces.local.js` (`window.PRIVATE_PIECES`, same format as `pieces.js`). The same gallery shows them with a small "private" tag when the file exists, and simply shows the public pieces when it doesn't.
 
 ## Structure
 

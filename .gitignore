@@ -6,5 +6,5 @@ Thumbs.db
 *.swp
 *.log
 
-# Local-only private pieces (never committed)
+# Separate local repository, excluded from public history
 private/
