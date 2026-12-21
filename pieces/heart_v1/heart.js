@@ -3,21 +3,23 @@
 // rung lying across that band, so "I", "love" and "you" form parallel strands.
 // The band is seen from the side: where the outline runs along the view it
 // shrinks to a thin streak of light, elsewhere the words read clearly.
-// This script only places the words; all motion is CSS animation (heart.css).
+// The wall and the camera stay still. The words travel clockwise along the wall
+// like a conveyor belt, each taking the pose of the wall at its current spot.
 (function () {
   "use strict";
 
   var TEXT = "I love you";
   var VIEW_X = -27;      // deg, camera slightly above
   var VIEW_Y = -42;      // deg, camera to the side
-  var SWAY = 6;          // deg, slow swing of the whole scene
-  var ROCK = 18;         // deg, rocking of each word around its long axis
-  var CYCLE_SEC = 20;    // one full swing there and back (2 x 10 s alternate)
-  var WORD_STRETCH = 1.25;// widens words to offset the side view's foreshortening
+  var LAP_SEC = 22;      // one trip around the heart, matched to the reference reel
+  var MAX_STEP_SEC = 0.1; // longest time step, so returning to the tab never jumps
+  var WORD_STRETCH = 1.25; // widens words to offset the side view's foreshortening
   var FONT_UNITS = 1.4;  // font size in heart-curve units (the heart is 32 wide)
   var PERSPECTIVE_UNITS = 260;
-  var MAX_TURN = 60;     // deg a word may face away; with ROCK and SWAY it stays under 90
+  var MAX_TURN = 60;     // deg a word may face away from the viewer
   var EDGE_PACKING = 1.1; // extra word density in the thin streaks
+  var FLIP_ZONE = 25;    // deg before edge-on where the lean starts to swing over
+  var POSES = 2048;      // precomputed poses around the heart
 
   var RAD = Math.PI / 180;
   var heart = document.getElementById("heart");
@@ -37,9 +39,10 @@
     return Math.min(vw, vh) < 600 ? 76 : 100;
   }
 
-  // The wall's cross-section, evenly spaced by arc length. The outline is
-  // pre-sheared so that it looks like an upright heart from the side view.
-  function sampleWall(count) {
+  // Poses around the wall's cross-section, clockwise from the cleft. Equal steps
+  // in the list are equal steps in travel time. The outline is pre-sheared so
+  // that it looks like an upright heart from the side view.
+  function computePoses(count) {
     var a = VIEW_X * RAD, b = VIEW_Y * RAD;
     function wallPoint(u) {
       var p = heartPoint(u * Math.PI * 2);
@@ -65,20 +68,33 @@
     }
     function uAt(s) {
       s = ((s % len) + len) % len;
-      var j = 0;
-      while (j < FINE - 1 && lens[j + 1] < s) j++;
+      var j = 0, hi = FINE;
+      while (hi - j > 1) {
+        var mid = (j + hi) >> 1;
+        if (lens[mid] <= s) j = mid; else hi = mid;
+      }
       return us[j] + (us[j + 1] - us[j]) * (s - lens[j]) / ((lens[j + 1] - lens[j]) || 1);
     }
     var out = [];
     for (var k = 0; k < count; k++) {
-      var s = ((k + 0.5) / count) * len;
+      var s = (k / count) * len;
       var p = wallPoint(uAt(s));
       // Direction from a chord, so neighbors turn smoothly.
       var p0 = wallPoint(uAt(s - len * 0.012)), p1 = wallPoint(uAt(s + len * 0.012));
       var turn = turnBetween(p0, p1);
       // Ease it to MAX_TURN: words in the thin streaks keep a little height and glow.
-      var facing = toViewer + turn * MAX_TURN / 90;
-      out.push({ x: p.x, y: p.y, nx: Math.cos(facing), ny: Math.sin(facing) });
+      var eased = turn * MAX_TURN / 90;
+      // In the middle of a streak the lean flips from one side to the other.
+      // Swing it through zero there, squashed to the same visible height, so a
+      // passing word turns over smoothly instead of snapping.
+      var e = Math.min(1, Math.max(0, (90 * RAD - Math.abs(turn)) / (FLIP_ZONE * RAD)));
+      var lean = eased * e * e * (3 - 2 * e);
+      var facing = toViewer + lean;
+      out.push({
+        x: p.x, y: p.y,
+        nx: Math.cos(facing), ny: Math.sin(facing),
+        squash: Math.cos(eased) / Math.cos(lean)
+      });
     }
     return out;
   }
@@ -88,7 +104,6 @@
     probe.className = "love-word";
     probe.style.fontSize = fontPx + "px";
     probe.style.visibility = "hidden";
-    probe.style.animation = "none";
     probe.textContent = TEXT;
     heart.appendChild(probe);
     var width = probe.offsetWidth;
@@ -96,33 +111,59 @@
     return width;
   }
 
-  // Screen bounds of the wall over the whole sway. Mirrors the CSS transforms.
-  function projectedBounds(wall, unit, depth) {
+  // Screen bounds of the wall. Mirrors the CSS transforms.
+  function projectedBounds(poses, unit, depth) {
     var box = { x0: Infinity, x1: -Infinity, y0: Infinity, y1: -Infinity };
     var persp = PERSPECTIVE_UNITS * unit;
     var ca = Math.cos(VIEW_X * RAD), sa = Math.sin(VIEW_X * RAD);
-    for (var n = -1; n <= 1; n += 0.5) {
-      var b = (VIEW_Y + SWAY * n) * RAD, cb = Math.cos(b), sb = Math.sin(b);
-      wall.forEach(function (p) {
-        for (var side = -1; side <= 1; side += 2) {
-          var x = p.x * unit, y = p.y * unit, z = side * depth / 2;
-          var x1 = x * cb + z * sb, z1 = -x * sb + z * cb;
-          var y2 = y * ca - z1 * sa, z2 = y * sa + z1 * ca;
-          var k = persp / (persp - z2);
-          box.x0 = Math.min(box.x0, x1 * k);
-          box.x1 = Math.max(box.x1, x1 * k);
-          box.y0 = Math.min(box.y0, y2 * k);
-          box.y1 = Math.max(box.y1, y2 * k);
-        }
-      });
-    }
+    var b = VIEW_Y * RAD, cb = Math.cos(b), sb = Math.sin(b);
+    poses.forEach(function (p) {
+      for (var side = -1; side <= 1; side += 2) {
+        var x = p.x * unit, y = p.y * unit, z = side * depth / 2;
+        var x1 = x * cb + z * sb, z1 = -x * sb + z * cb;
+        var y2 = y * ca - z1 * sa, z2 = y * sa + z1 * ca;
+        var k = persp / (persp - z2);
+        box.x0 = Math.min(box.x0, x1 * k);
+        box.x1 = Math.max(box.x1, x1 * k);
+        box.y0 = Math.min(box.y0, y2 * k);
+        box.y1 = Math.max(box.y1, y2 * k);
+      }
+    });
     return box;
+  }
+
+  var poses = computePoses(POSES);
+  var words = [];
+  var scale = 1;     // px per curve unit
+  var travel = 0;    // 0..1, how far the belt has moved around the heart
+
+  function px(v) { return v.toFixed(4); }
+
+  // Put a word at position s (0..1, clockwise from the cleft) on the wall.
+  function placeWord(el, s) {
+    var f = (s - Math.floor(s)) * POSES;
+    var i = Math.floor(f) % POSES, k = f - Math.floor(f);
+    var p = poses[i], q = poses[(i + 1) % POSES];
+    var nx = p.nx + (q.nx - p.nx) * k, ny = p.ny + (q.ny - p.ny) * k;
+    var h = p.squash + (q.squash - p.squash) * k;
+    // Columns: text runs into the depth (-z), letters stand along the outline.
+    el.style.transform = "matrix3d(0,0," + -WORD_STRETCH + ",0," +
+      px(-ny * h) + "," + px(nx * h) + ",0,0," +
+      px(nx) + "," + px(ny) + ",0,0," +
+      px((p.x + (q.x - p.x) * k) * scale) + "," + px((p.y + (q.y - p.y) * k) * scale) +
+      ",0,1) translate(-50%,-50%)";
+  }
+
+  function placeAll() {
+    for (var i = 0; i < words.length; i++) {
+      placeWord(words[i], (i + 0.5) / words.length + travel);
+    }
   }
 
   function build() {
     var vw = window.innerWidth;
     var vh = window.innerHeight;
-    var wall = sampleWall(getRungCount(vw, vh));
+    var count = getRungCount(vw, vh);
     var topBar = 36; // room for the back link
 
     // Word width does not scale exactly with the font (fixed letter-spacing),
@@ -130,7 +171,7 @@
     var unit = Math.min(vw, vh) / 40, fontPx, box;
     for (var round = 0; round < 5; round++) {
       fontPx = unit * FONT_UNITS;
-      box = projectedBounds(wall, unit, measureWord(fontPx) * WORD_STRETCH);
+      box = projectedBounds(poses, unit, measureWord(fontPx) * WORD_STRETCH);
       var pad = 2 * (fontPx * 0.6 + 10); // letter height and glow at the edges
       unit *= Math.min(
         (vw * 0.94 - pad) / (box.x1 - box.x0),
@@ -138,7 +179,7 @@
       );
     }
     fontPx = unit * FONT_UNITS;
-    box = projectedBounds(wall, unit, measureWord(fontPx) * WORD_STRETCH);
+    box = projectedBounds(poses, unit, measureWord(fontPx) * WORD_STRETCH);
 
     // Center what is actually seen, and keep the vanishing point with it.
     heart.style.transform = "translate(" + (-(box.x0 + box.x1) / 2).toFixed(1) + "px," +
@@ -147,37 +188,23 @@
 
     var scene = document.createElement("div");
     scene.className = "scene";
-    scene.style.setProperty("--view-x", VIEW_X + "deg");
-    scene.style.setProperty("--view-y", VIEW_Y + "deg");
-    scene.style.setProperty("--sway", SWAY + "deg");
-    scene.style.setProperty("--rock", ROCK + "deg");
-    // Phase step so the wave wraps seamlessly once around the heart.
-    scene.style.setProperty("--step", (-CYCLE_SEC / wall.length).toFixed(4) + "s");
+    scene.style.transform = "rotateX(" + VIEW_X + "deg) rotateY(" + VIEW_Y + "deg)";
 
-    wall.forEach(function (p, i) {
-      var slot = document.createElement("span");
-      slot.className = "love-slot";
-      // Text runs into the depth (-z), letters stand along the outline.
-      var m = [
-        0, 0, -WORD_STRETCH, 0,
-        -p.ny, p.nx, 0, 0,
-        p.nx, p.ny, 0, 0,
-        p.x * unit, p.y * unit, 0, 1
-      ];
-      slot.style.transform = "matrix3d(" + m.map(function (v) { return +v.toFixed(4); }).join(",") + ")";
-
+    words = [];
+    for (var i = 0; i < count; i++) {
       var w = document.createElement("span");
       w.className = "love-word";
       w.textContent = TEXT;
       w.style.fontSize = fontPx.toFixed(2) + "px";
-      w.style.setProperty("--i", i);
-      slot.appendChild(w);
-      scene.appendChild(slot);
-    });
+      scene.appendChild(w);
+      words.push(w);
+    }
+    scale = unit;
+    placeAll();
 
     heart.textContent = "";
     heart.appendChild(scene);
-    heart.setAttribute("data-word-count", String(wall.length));
+    heart.setAttribute("data-word-count", String(count));
   }
 
   // Rebuild on any viewport size change (window resize, phone rotation).
@@ -197,7 +224,19 @@
     }, 150);
   }
 
+  var lastTime = null;
+  function frame(now) {
+    if (lastTime !== null) {
+      var dt = Math.min(Math.max((now - lastTime) / 1000, 0), MAX_STEP_SEC);
+      travel = (travel + dt / LAP_SEC) % 1;
+      placeAll();
+    }
+    lastTime = now;
+    requestAnimationFrame(frame);
+  }
+
   build();
+  requestAnimationFrame(frame);
   window.addEventListener("resize", onResize);
   window.addEventListener("orientationchange", onResize);
 })();

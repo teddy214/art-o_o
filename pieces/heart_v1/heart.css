@@ -47,8 +47,8 @@ body {
   height: 0;
 }
 
-/* The whole heart-shaped wall, seen from the side and slightly above.
-   It sways a few degrees; --view-x / --view-y / --sway are set from JS. */
+/* The heart-shaped wall, seen from the side and slightly above. Its fixed view
+   angle is set from JS. */
 .scene {
   position: absolute;
   left: 0;
@@ -57,30 +57,15 @@ body {
   height: 0;
   transform-style: preserve-3d;
   -webkit-transform-style: preserve-3d;
-  animation: scene-sway 10000ms infinite alternate ease-in-out;
-  will-change: transform;
 }
 
-/* One rung of the wall: fixed spot and direction, set from JS, never animated. */
-.love-slot {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 0;
-  height: 0;
-  transform-origin: 0 0;
-  transform-style: preserve-3d;
-  -webkit-transform-style: preserve-3d;
-}
-
-/* Color, glow, spacing and timing taken from the reference reel. Each word rocks
-   around its own long axis; --i (order along the curve) staggers the start, so
-   the wide and thin parts of the ribbon drift around the heart. Mirrored words
-   never show: the back of every word is hidden. */
+/* One rung of the wall, moved along it from JS (transform only). Color, glow and
+   spacing are taken from the reference reel. */
 .love-word {
   position: absolute;
   left: 0;
   top: 0;
+  transform-origin: 0 0;
   color: #ea80b0;
   line-height: 1.2;
   letter-spacing: 2px;
@@ -89,20 +74,8 @@ body {
   text-shadow: 0 0 10px #fff;
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
-  animation: word-rock 10000ms infinite alternate ease-in-out;
-  animation-delay: calc(var(--i, 0) * var(--step, -300ms));
   will-change: transform;
   pointer-events: none;
   user-select: none;
   -webkit-user-select: none;
-}
-
-@keyframes scene-sway {
-  from { transform: rotateX(var(--view-x)) rotateY(calc(var(--view-y) - var(--sway))); }
-  to   { transform: rotateX(var(--view-x)) rotateY(calc(var(--view-y) + var(--sway))); }
-}
-
-@keyframes word-rock {
-  from { transform: translate(-50%, -50%) rotateX(calc(var(--rock) * -1)); }
-  to   { transform: translate(-50%, -50%) rotateX(var(--rock)); }
 }
