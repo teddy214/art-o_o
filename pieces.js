@@ -11,4 +11,5 @@ window.PIECES = [
   { slug: "big_ben_v1", title: "big_ben_v1", description: "Crimson fans and golden fireworks light up Big Ben and the Thames." },
   { slug: "scatter_v1", title: "scatter_v1", description: "Touch the glowing o_o and its letters scatter, then slowly drift home." },
   { slug: "galaxy_v1", title: "galaxy_v1", description: "Thousands of tiny letters swirl slowly into a glowing spiral galaxy." },
+  { slug: "fireworks_v2", title: "fireworks_v2", description: "Letters shoot up and burst into glittering copies of themselves, and sometimes a giant 2027." },
 ];
