@@ -12,4 +12,5 @@ window.PIECES = [
   { slug: "scatter_v1", title: "scatter_v1", description: "Touch the glowing o_o and its letters scatter, then slowly drift home." },
   { slug: "galaxy_v1", title: "galaxy_v1", description: "Thousands of tiny letters swirl slowly into a glowing spiral galaxy." },
   { slug: "fireworks_v2", title: "fireworks_v2", description: "A New Year fireworks show: trails of light, a burning 2027, and a golden finale." },
+  { slug: "clock_v1", title: "clock_v1", description: "The time in tiny glowing letters that scatter and regather every minute." },
 ];
