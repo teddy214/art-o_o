@@ -17,4 +17,5 @@ window.PIECES = [
   { slug: "record_v1", title: "record_v1", description: "A walled garden grows out of a spinning record, and four seasons pass over it." },
   { slug: "record_v2", title: "record_v2", description: "After a goodbye, a garden on a record tips over into a crooked neon night." },
   { slug: "record_v3", title: "record_v3", description: "Eyeliner, hairspray, leather and a scowl: getting ready for a crooked night." },
+  { slug: "record_v4", title: "record_v4", description: "Two trees lean on each other until one is gone, and the other keeps leaning." },
 ];
