@@ -235,6 +235,18 @@ window.recordKit = function (seed) {
         });
         return n;
       },
+      // A blade of grass or a stem: thin at the top, where the wind can move it most.
+      blade(at, tall, lean, width, c, look = MATTE, sway = 1) {
+        const side = unit([lean[1] + 0.001, 0, -lean[0]]), out = unit([lean[0], 0.5, lean[1] + 0.3]);
+        let before;
+        for (let k = 0; k <= 3; k++) {
+          const x = k / 3, p = [at[0] + lean[0] * x * x, at[1] + tall * x * (1.15 - 0.15 * x), at[2] + lean[1] * x * x];
+          const now = [-1, 1].map(s => props.vertex(add(p, side, s * width * (1 - x) ** 0.7), out, tint(c, 0.55 + 0.6 * x), pivot, P, look, sway * x * x));
+          if (before) props.face(before[0], before[1], now[1], before[0], now[1], now[0]);
+          before = now;
+        }
+        return n;
+      },
       // A flat strip along points, lying level: roads, rails, light on the ground.
       strip(points, width, c, look = MATTE) {
         const edge = points.map((p, i) => {
@@ -295,15 +307,16 @@ window.recordKit = function (seed) {
       root, body, head, foreL, foreR, parts: [body, head, armL, armR, foreL, foreR, legL, legR, shinL, shinR],
       // How far along a stride someone is after walking a distance.
       gait: (distance, size = 1.3) => distance / (0.2 * size) * tau,
+      // sit is on a chair, fold on the floor with the legs tucked under, kneel on one knee.
       // Angles in radians. Arms and elbows lift forward; out lifts an arm sideways.
       pose({ at = [0, 0, 0], face = 0, size = 1.3, walk = 0, stride = 0, sit = 0, left = 0, right = 0, leftBend = 0.15, rightBend = 0.15,
-        leftOut = 0.12, rightOut = 0.12, look = 0, nod = 0, lean = 0, tilt = 0, show = 1, lit = 0, kneel = 0 }) {
+        leftOut = 0.12, rightOut = 0.12, look = 0, nod = 0, lean = 0, tilt = 0, show = 1, lit = 0, kneel = 0, fold = 0 }) {
         const swing = 0.47 * Math.sin(walk) * stride, bend = s => Math.max(0, s * Math.cos(walk)) * stride;
-        root.set({ at: [at[0], at[1] - 0.11 * (1 - Math.cos(swing)) * size - 0.05 * kneel * size, at[2]], turn: face, size, show, roll: tilt });
+        root.set({ at: [at[0], at[1] - 0.11 * (1 - Math.cos(swing)) * size - (0.05 * kneel + 0.088 * fold) * size, at[2]], turn: face, size, show, roll: tilt });
         body.set({ at: [0, 0.1 - 0.1 * Math.cos(lean), -0.1 * Math.sin(lean)], tip: lean });
         head.set({ at: [0, 0.186, 0], turn: look, tip: nod, size: big });
-        legL.tip = -swing - 1.5 * sit - 1.5 * kneel; legR.tip = swing - 1.5 * sit + 0.1 * kneel;
-        shinL.tip = bend(1) + 1.5 * sit + 1.5 * kneel; shinR.tip = bend(-1) + 1.5 * sit + 1.5 * kneel;
+        legL.tip = -swing - 1.5 * sit - 1.5 * kneel - 1.45 * fold; legR.tip = swing - 1.5 * sit + 0.1 * kneel - 1.45 * fold;
+        shinL.tip = bend(1) + 1.5 * sit + 1.5 * kneel + 2.9 * fold; shinR.tip = bend(-1) + 1.5 * sit + 1.5 * kneel + 2.9 * fold;
         armL.set({ tip: -left + swing * 0.8, roll: -leftOut }); armR.set({ tip: -right - swing * 0.8, roll: rightOut });
         foreL.tip = -leftBend - 0.25 * stride; foreR.tip = -rightBend - 0.25 * stride;
         for (const n of [body, head, armL, armR, foreL, foreR, legL, legR, shinL, shinR]) n.lit = lit;
@@ -370,6 +383,15 @@ window.recordKit = function (seed) {
     };
   }
 
+  // Steam or smoke: puffs that rise from a place and thin out.
+  function steam(count, still) {
+    const puffs = Array.from({ length: count }, (_, i) => ({ n: node(null, still).ball([0, 0, 0], 0.011, [0.95, 0.95, 1], SOFT, 1.2, 6), p: i / count, w: random() * tau }));
+    return (at, amount, time, high = 0.14, wide = 0.016) => puffs.forEach(({ n, p, w }) => {
+      const x = (time * 0.28 + p) % 1;
+      n.set({ at: [at[0] + Math.sin(time * 1.4 + w + x * 4) * wide * (0.3 + x), at[1] + x * high, at[2] + Math.cos(time * 1.1 + w) * wide * 0.6], size: 0.5 + 1.3 * x, show: amount * 0.34 * Math.sin(Math.PI * Math.min(1, x * 1.15 + 0.03)), lit: 0.35 });
+    });
+  }
+
   // ---- Trees -------------------------------------------------------------
   // A trunk with branches and a crown of small leaves. grown is a node for the leaves alone.
   function tree({ at = [0, 0, 0], tall = 0.4, wide = 0.17, bark = [0.24, 0.15, 0.12], leaves = [[1, 0.7, 0.8], [1, 0.82, 0.88]], count = 260, size = 0.013, look = SOFT, parent, still } = {}) {
@@ -391,7 +413,7 @@ window.recordKit = function (seed) {
 
   return {
     tau, random, between, add, sub, cross, unit, tint, clamp, mix, ease, span, polar, MATTE, LIGHT, SOFT, GLASS,
-    node, person, route, car, tree, nodes, settle,
+    node, person, route, car, steam, tree, nodes, settle,
     done: () => ({ record: record.done(), props: props.done(), room: room.done(), arm: arm.done(), lamp })
   };
 };

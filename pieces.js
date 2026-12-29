@@ -25,4 +25,5 @@ window.PIECES = [
   { slug: "record_v9", title: "record_v9", description: "A whole feast goes round and round her, when all she wanted was one small sweet." },
   { slug: "record_v10", title: "record_v10", description: "A train crosses a whole winter to reach the friends it misses, and the snow turns into petals." },
   { slug: "record_v11", title: "record_v11", description: "It took itself for a star and was only a firefly, and it shines all the same." },
+  { slug: "record_v12", title: "record_v12", description: "One bowl of noodles for two, and years later a table set for both of them." },
 ];
