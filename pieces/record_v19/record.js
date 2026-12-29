@@ -37,7 +37,7 @@
         vec2 at = fract(c) - .5 - (vec2(hash(cell + 3.), hash(cell + 8.)) - .5) * .4;
         ground += vec3(.4, .5, .65) * line(length(at) - age * .34, .05) * (1. - age) * mine[1] * .4 * step(.25, own);
       }
-      vec2 s = e - vec2(mine[2], mine[3]); ground += vec3(1., .74, .36) * exp(-dot(s, s) * 14.) * (.1 + .35 * pool + .15 * shiver);
+      vec2 s = e - vec2(mine[2], mine[3]); ground += vec3(1., .74, .36) * smoothstep(.65, 1.2, mine[0]) * exp(-dot(s, s) * 14.) * (.1 + .35 * pool + .15 * shiver);
       seen = mix(seen, ground * mine[0] + seen * .4, smoothstep(.215, .235, d));`,
     build(kit) {
       const { node, person, car, between, random, mix, span, polar, tint, LIGHT, GLASS, SOFT } = kit;

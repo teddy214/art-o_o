@@ -88,7 +88,7 @@
         // The sprout keeps its foot where it is while the record turns below.
         const small = 0.95 + 0.2 * up + 0.1 * grow, tremble = Math.sin(time * 7) * 0.03 * (1 - grow) + Math.sin(time * 1.3) * 0.03;
         const reach_ = span(20, 22.5, 25, 28, t);
-        foot.set({ still: true, at: [0, -0.32 * (1 - up) * small - 0.3 * end, 0.02], size: small, turn: 0.15 });
+        foot.set({ still: true, at: [0, -0.32 * (1 - up) * small - 0.72 * end, 0.02], size: small, turn: 0.15 });
         stem.forEach((n, i) => { const bow = -(0.05 * gust * up * (1 - safe) + 0.2 * hit * (i > 0 ? 1 : 0.5)) + 0.12 * reach_ * (i > 2 ? -1 : 0); n.set({ at: i ? [0, 0.06, 0] : [0, 0, 0], roll: bow + tremble * 0.6 + (i % 2 ? 0.05 : -0.05), tip: 0.05 * Math.sin(time * 1.1 + i) + (i === 5 ? 0.42 * open : 0.02), tint: [0.62, 0.72, 0.6], mix: 0.5 * hit, lit: 0.1 + 0.15 * safe }); });
         leaves.forEach(({ n, turn, first }, i) => { const k = first ? ease(11, 15, t) : ease(30 + i * 0.8, 35 + i * 0.8, t); n.set({ at: [0, 0.045, 0], turn, size: Math.max(0.001, k * (first ? 1.15 : 1)), show: k > 0.01 ? 1 : 0, tip: (first ? -0.95 + 0.4 * ease(12, 16, t) : -0.45) + 0.75 * hit * (1 - reach_ * (i === 0 ? 1.4 : 0)) + 0.12 * Math.sin(time * 5 + i * 2) * gust, tint: [0.62, 0.72, 0.6], mix: 0.45 * hit, lit: 0.08 + 0.15 * safe }); });
         const bud = ease(33, 36.5, t);
