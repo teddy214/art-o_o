@@ -14,4 +14,5 @@ window.PIECES = [
   { slug: "fireworks_v2", title: "fireworks_v2", description: "A New Year fireworks show: trails of light, a burning 2027, and a golden finale." },
   { slug: "clock_v1", title: "clock_v1", description: "The time in tiny glowing letters that scatter and regather every minute." },
   { slug: "voice_v1", title: "voice_v1", description: "Glowing letters that jump and spread with the loudness of your voice." },
+  { slug: "record_v1", title: "record_v1", description: "A walled garden grows out of a spinning record, and four seasons pass over it." },
 ];
