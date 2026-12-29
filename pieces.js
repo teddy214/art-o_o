@@ -28,4 +28,5 @@ window.PIECES = [
   { slug: "record_v12", title: "record_v12", description: "One bowl of noodles for two, and years later a table set for both of them." },
   { slug: "record_v13", title: "record_v13", description: "Every lit window is somebody's small universe, and together they make the night sky." },
   { slug: "record_v14", title: "record_v14", description: "An orange island sinks in the tide and comes back whenever it is remembered." },
+  { slug: "record_v15", title: "record_v15", description: "A ship leaves with a thread of light still tied to the pier, and at dawn they let it go gently." },
 ];
