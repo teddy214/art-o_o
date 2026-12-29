@@ -16,4 +16,5 @@ window.PIECES = [
   { slug: "voice_v1", title: "voice_v1", description: "Glowing letters that jump and spread with the loudness of your voice." },
   { slug: "record_v1", title: "record_v1", description: "A walled garden grows out of a spinning record, and four seasons pass over it." },
   { slug: "record_v2", title: "record_v2", description: "After a goodbye, a garden on a record tips over into a crooked neon night." },
+  { slug: "record_v3", title: "record_v3", description: "Eyeliner, hairspray, leather and a scowl: getting ready for a crooked night." },
 ];
