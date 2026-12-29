@@ -26,4 +26,5 @@ window.PIECES = [
   { slug: "record_v10", title: "record_v10", description: "A train crosses a whole winter to reach the friends it misses, and the snow turns into petals." },
   { slug: "record_v11", title: "record_v11", description: "It took itself for a star and was only a firefly, and it shines all the same." },
   { slug: "record_v12", title: "record_v12", description: "One bowl of noodles for two, and years later a table set for both of them." },
+  { slug: "record_v13", title: "record_v13", description: "Every lit window is somebody's small universe, and together they make the night sky." },
 ];
