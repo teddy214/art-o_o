@@ -112,7 +112,11 @@ window.recordStage = function (piece) {
         if (dot(n, eye) < 0.) n = -n;
         float f = dot(n, eye);
         if (look == 1) { color = vec4(c * vNode.y * (.72 + .5 * f), .92); return; }
-        if (look == 3) { color = vec4(c * vNode.y * (.12 + 1.1 * pow(1. - f, 1.8)), .9); return; }
+        if (look == 3) {
+          // Glass: only its edge and a few sparks of it are there; the rest is seen through.
+          float edge = pow(1. - f, 1.8); if (hash(floor(gl_FragCoord.xy * .5) + 5.) > .1 + 1.3 * edge) discard;
+          color = vec4(c * vNode.y * (.35 + .9 * edge), .9); return;
+        }
         float s = shade(.0035);
         vec3 light = sky * uSky * (.8 + .4 * n.y) + warm * uSunny * .62 * max(dot(n, uSun), 0.) * s + lamps(vPos, n);
         if (look == 2) light += (sky * uSky + .3 * warm * uSunny) * (.55 * f * f + .7 * pow(1. - f, 2.));

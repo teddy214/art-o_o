@@ -292,7 +292,7 @@ window.recordKit = function (seed) {
     };
     const [armL, foreL] = arm(-1), [armR, foreR] = arm(1), [legL, shinL] = leg(-1), [legR, shinR] = leg(1);
     return {
-      root, body, head, foreL, foreR,
+      root, body, head, foreL, foreR, parts: [body, head, armL, armR, foreL, foreR, legL, legR, shinL, shinR],
       // How far along a stride someone is after walking a distance.
       gait: (distance, size = 1.3) => distance / (0.2 * size) * tau,
       // Angles in radians. Arms and elbows lift forward; out lifts an arm sideways.

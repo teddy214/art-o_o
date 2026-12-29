@@ -21,4 +21,5 @@ window.PIECES = [
   { slug: "record_v5", title: "record_v5", description: "A night street on a record: he did not wait for her, and gets to walk it again." },
   { slug: "record_v6", title: "record_v6", description: "She moved to a city he has never seen, so he draws it in light and throws paper planes at it." },
   { slug: "record_v7", title: "record_v7", description: "A taxi crosses the bridge home every night, until the child it came home to walks across it." },
+  { slug: "record_v8", title: "record_v8", description: "Two astronauts part at the edge of a black hole, with thanks, and there is light beyond it." },
 ];
