@@ -266,6 +266,7 @@
     canvas.width = Math.round(w * ratio);
     canvas.height = Math.round(h * ratio);
     if (w === width && h === height) return;
+    player.forget();
     // Keep whatever is happening, moved into the new shape of the screen.
     const sx = w / (width || w), sy = h / (height || h);
     width = w;
@@ -287,16 +288,28 @@
     move();
   }
 
+  const player = window.addReplay(
+    () => [time].concat(...letters.map(p => [p.x, p.y, p.light, p.heat])),
+    list => {
+      time = list[0];
+      letters.forEach((p, i) => {
+        // Letters that joined later are not in an older picture.
+        if (1 + i * 4 >= list.length) p.light = 0;
+        else [p.x, p.y, p.light, p.heat] = list.subarray(1 + i * 4, 5 + i * 4);
+      });
+    });
   let last;
   function frame(now) {
     const dt = last === undefined ? 0 : Math.min(0.1, Math.max(0, (now - last) / 1000));
     last = now;
     if (width) {
-      time += dt;
-      since = Math.min(LENGTH, since + dt);
-      const text = readTime();
-      if (text !== shown) change(text);
-      move();
+      if (player.step(dt)) {
+        time += dt;
+        since = Math.min(LENGTH, since + dt);
+        const text = readTime();
+        if (text !== shown) change(text);
+        move();
+      }
       draw();
     }
     requestAnimationFrame(frame);

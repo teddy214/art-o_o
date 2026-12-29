@@ -224,11 +224,12 @@
     }, 150);
   }
 
+  var player = window.addPlayer(LAP_SEC, function () { return travel * LAP_SEC; }, function (t) { travel = t / LAP_SEC; });
   var lastTime = null;
   function frame(now) {
     if (lastTime !== null) {
       var dt = Math.min(Math.max((now - lastTime) / 1000, 0), MAX_STEP_SEC);
-      travel = (travel + dt / LAP_SEC) % 1;
+      if (!player.paused) travel = (travel + dt / LAP_SEC) % 1;
       placeAll();
     }
     lastTime = now;

@@ -90,6 +90,7 @@
     const known = touches.get(event.pointerId);
     if (known) known.done = true;                // removed after one last frame
   }
+  canvas.addEventListener("pointerdown", () => player.present());   // touching ends a replay
   canvas.addEventListener("pointerdown", touch);
   canvas.addEventListener("pointermove", touch);
   canvas.addEventListener("pointercancel", release);
@@ -165,11 +166,17 @@
   }
 
   let last, time = 0, owed = 0;
+  const player = window.addReplay(
+    () => [time].concat(...letters.map(p => [p.x, p.y])),
+    list => {
+      time = list[0];
+      letters.forEach((p, i) => { p.x = list[1 + i * 2]; p.y = list[2 + i * 2]; });
+    });
   function frame(now) {
     if (last !== undefined) {
       const dt = Math.min(0.1, Math.max(0, (now - last) / 1000));
-      time += dt;
-      owed += dt;
+      if (player.step(dt)) { time += dt; owed += dt; }
+      else touches.forEach(t => { t.fromX = t.x; t.fromY = t.y; });
       const steps = Math.floor(owed / STEP);
       for (let i = 0; i < steps; i++) move(STEP);
       owed -= steps * STEP;

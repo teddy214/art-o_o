@@ -228,9 +228,10 @@
   }
 
   let last,elapsed=0;
+  const player=window.addPlayer(22,()=>elapsed,t=>{ elapsed=t; });
   function frame(now) {
     if(last===undefined||now-last>=31) {
-      if(last!==undefined) elapsed+=Math.min(100,now-last)/1000;
+      if(last!==undefined&&!player.paused) elapsed+=Math.min(100,now-last)/1000;
       last=now;
       render(elapsed);
     }

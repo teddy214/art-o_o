@@ -66,8 +66,9 @@
   }
 
   let elapsed = 0, previous;
+  const player = window.addPlayer(60, () => elapsed, t => { elapsed = t; });
   function frame(now) {
-    if (previous !== undefined) elapsed += Math.min(now-previous,100)/1000;
+    if (previous !== undefined && !player.paused) elapsed += Math.min(now-previous,100)/1000;
     previous = now;
     draw(elapsed);
     requestAnimationFrame(frame);

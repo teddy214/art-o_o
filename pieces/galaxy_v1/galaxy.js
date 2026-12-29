@@ -182,12 +182,13 @@
   }
 
   let last, time = 0;
+  const player = window.addPlayer(60, () => time, t => { time = t; });
   function frame(now) {
     requestAnimationFrame(frame);
     if (last !== undefined && now - last < FRAME - 4) return;
     if (last !== undefined) {
       watchSpeed(now - last);
-      time += Math.min(100, Math.max(0, now - last)) / 1000;
+      if (!player.paused) time += Math.min(100, Math.max(0, now - last)) / 1000;
     }
     last = now;
     draw(time);

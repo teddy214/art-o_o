@@ -29,6 +29,8 @@ Naming rule: pieces are named `shape_vN` in lowercase English (e.g. `heart_v1`, 
 1. Create a folder `pieces/<slug>/` with an `index.html` (plus any CSS/JS it needs).
    Keep everything for that piece inside its own folder, and link back with
    `<a href="../../index.html">&larr; art o_o</a>`.
+   Load `../../player.css` and `../../player.js` too, and call `addPlayer` (or `addReplay`
+   for a piece that reacts live) so it gets the shared play bar.
 2. Add one line to the `window.PIECES` array in `pieces.js`:
 
    ```js
@@ -50,6 +52,8 @@ index.html        gallery page
 gallery.css       gallery styles
 gallery.js        builds cards from pieces.js
 pieces.js         the list of pieces (edit this to add one)
+player.js         the play bar every piece shares: pause and jump to a moment
+player.css        play bar styles
 pieces/heart_v1/  "I love you" words flowing along a heart
 ```
 

@@ -230,10 +230,12 @@
     }
   }
 
+  // The tree grows only once, so jumping always goes back to the first minute.
   let elapsed=0,previous;
+  const player=window.addPlayer(60,()=>elapsed,t=>{ elapsed=t%60; });
   function frame(now) {
     if(previous===undefined || now-previous>=32) {
-      if(previous!==undefined) elapsed+=Math.min(now-previous,100)/1000;
+      if(previous!==undefined&&!player.paused) elapsed+=Math.min(now-previous,100)/1000;
       previous=now;
       scene(elapsed);
       draw();

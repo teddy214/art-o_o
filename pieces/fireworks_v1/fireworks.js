@@ -222,9 +222,10 @@
 
   function origin() { return horizon-Math.min(335,height*0.431); }
   let elapsed=0,last;
+  const player=window.addPlayer(cycle,()=>elapsed,t=>{ elapsed=t; });
   function frame(now) {
     if(last===undefined||now-last>=30) {
-      if(last!==undefined) elapsed+=Math.min(now-last,100)/1000;
+      if(last!==undefined&&!player.paused) elapsed+=Math.min(now-last,100)/1000;
       last=now;
       const t=elapsed%cycle,age=t-3.5;
       ctx.setTransform(1,0,0,1,0,0);

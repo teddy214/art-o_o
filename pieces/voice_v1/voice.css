@@ -47,7 +47,7 @@ canvas {
 .start button:disabled { opacity: 0.55; cursor: default; }
 .start p {
   position: absolute;
-  bottom: max(32px, calc(env(safe-area-inset-bottom) + 16px));
+  bottom: calc(max(8px, env(safe-area-inset-bottom)) + 64px);   /* above the play bar */
   left: 24px;
   right: 24px;
   margin: 0;

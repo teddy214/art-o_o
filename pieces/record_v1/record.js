@@ -586,10 +586,11 @@
 
   // ---- Running ----------------------------------------------------------
   let last, time = 0, pace = 16;
+  const player = window.addPlayer(LOOP, () => time, t => { time = t; });
   function frame(now) {
     const gap = last === undefined ? 16 : Math.max(0, now - last);
     last = now;
-    time += Math.min(100, gap) / 1000;
+    if (!player.paused) time += Math.min(100, gap) / 1000;
     // Slow phones get a coarser 3D picture; the letters stay sharp.
     if (gap < 250) pace += (gap - pace) * 0.02;
     if (pace > 26 && quality > 0.5 && time > 2) {

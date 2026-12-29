@@ -241,13 +241,21 @@
     edgeY = (h / 2 - 16) / radius;
   }
 
+  const player = window.addReplay(
+    () => [time, slow].concat(...letters.map(p => [p.x, p.y])),
+    list => {
+      [time, slow] = list;
+      letters.forEach((p, i) => { p.x = list[2 + i * 2]; p.y = list[3 + i * 2]; });
+    });
   let last, owed = 0;
   function frame(now) {
     if (last !== undefined && width) {
       const dt = Math.min(0.1, Math.max(0, (now - last) / 1000));
-      const sound = hear(dt);
-      owed += dt;
-      while (owed >= STEP) { move(STEP, sound); owed -= STEP; }
+      if (player.step(dt)) {
+        const sound = hear(dt);
+        owed += dt;
+        while (owed >= STEP) { move(STEP, sound); owed -= STEP; }
+      }
       draw();
     }
     last = now;

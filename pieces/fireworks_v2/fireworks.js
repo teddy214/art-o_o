@@ -350,6 +350,7 @@
   // ---- The running order. Every show uses the same score with fresh details.
   let items = [], cues = [];
   function writeShow(begin) {
+    seed = 2027 + begin;                        // the same show again when wound back
     const add = (at, item) => cues.push({ at: begin + at, item });
     const hues = ["red", "green", "blue", "violet", "cyan", "pink", "gold"];
     const other = color => pickFrom(hues.filter(h => h !== color));
@@ -464,10 +465,18 @@
   }
 
   let last, time = 0;
+  const player = window.addPlayer(SHOW, () => time, t => {
+    // Start over one show early, so the last sparks of the finale are still falling.
+    items = [];
+    cues = [];
+    planned = Math.max(0, Math.floor(t / SHOW) - 1) * SHOW;
+    while (t >= planned - 1) { writeShow(planned); planned += SHOW; }
+    time = t;
+  });
   function frame(now) {
     if (last !== undefined) {
       watchSpeed(now - last);
-      time += Math.min(100, Math.max(0, now - last)) / 1000;
+      if (!player.paused) time += Math.min(100, Math.max(0, now - last)) / 1000;
     }
     last = now;
     schedule(time);
