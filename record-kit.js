@@ -352,14 +352,21 @@ window.recordKit = function (seed) {
 
   // ---- Cars --------------------------------------------------------------
   // About 0.26 long, driving toward +z, wheels on y = 0.
-  function car({ paint = [0.9, 0.5, 0.1], roof = paint, sign = null, parent, still } = {}) {
+  function car({ paint = [0.9, 0.5, 0.1], roof = paint, sign = null, open = false, parent, still } = {}) {
     const root = node(parent, still), lamps = node(root), tail = node(root), top = node(root), cabin = node(root);
     root.slab([[-0.128, 0.022], [0.126, 0.022], [0.13, 0.034], [0.126, 0.05], [0.066, 0.06], [-0.122, 0.062], [-0.131, 0.04]], 0.112, paint)
       .box([0, 0.026, 0], [0.114, 0.008, 0.2], [0.05, 0.05, 0.06]);
-    cabin.slab([[-0.092, 0.06], [0.064, 0.06], [0.024, 0.096], [-0.066, 0.096]], 0.096, [0.16, 0.2, 0.26]);
-    root.slab([[-0.066, 0.095], [0.024, 0.095], [0.018, 0.102], [-0.06, 0.102]], 0.098, roof);
-    for (const s of [-1, 1]) for (const [a, b] of [[[-0.092, 0.06], [-0.064, 0.097]], [[0.064, 0.06], [0.023, 0.097]], [[-0.014, 0.06], [-0.014, 0.097]]]) {
-      root.tube([[s * 0.049, a[1], a[0]], [s * 0.049, b[1], b[0]]], 0.003, roof, MATTE, 6);
+    if (!open) {
+      cabin.slab([[-0.092, 0.06], [0.064, 0.06], [0.024, 0.096], [-0.066, 0.096]], 0.096, [0.16, 0.2, 0.26]);
+      root.slab([[-0.066, 0.095], [0.024, 0.095], [0.018, 0.102], [-0.06, 0.102]], 0.098, roof);
+      for (const s of [-1, 1]) for (const [a, b] of [[[-0.092, 0.06], [-0.064, 0.097]], [[0.064, 0.06], [0.023, 0.097]], [[-0.014, 0.06], [-0.014, 0.097]]]) {
+        root.tube([[s * 0.049, a[1], a[0]], [s * 0.049, b[1], b[0]]], 0.003, roof, MATTE, 6);
+      }
+    } else {
+      // No roof: seats, a windscreen and a wheel, so that the driver can be seen.
+      root.box([0, 0.064, -0.068], [0.09, 0.03, 0.012], [0.3, 0.2, 0.16]).box([0, 0.063, -0.02], [0.092, 0.004, 0.09], [0.16, 0.12, 0.11]);
+      cabin.slab([[0.058, 0.06], [0.061, 0.06], [0.041, 0.094], [0.038, 0.094]], 0.094, [0.8, 0.92, 1], GLASS);
+      root.tube(Array.from({ length: 13 }, (_, i) => [0.022 + Math.cos(i / 12 * tau) * 0.013, 0.078 + Math.sin(i / 12 * tau) * 0.011, 0.028 - Math.sin(i / 12 * tau) * 0.006]), 0.0022, [0.1, 0.1, 0.1], MATTE, 5);
     }
     const wheels = [];
     for (const z of [-0.08, 0.08]) {
