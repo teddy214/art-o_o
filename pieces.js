@@ -32,4 +32,5 @@ window.PIECES = [
   { slug: "record_v16", title: "record_v16", description: "On the cherry blossom road to the kindergarten bus, she passes who she was back then." },
   { slug: "record_v17", title: "record_v17", description: "A new driver freezes at the yellow light, then drives on at their own pace." },
   { slug: "record_v18", title: "record_v18", description: "A sprout breaks the ice too early, and two hands keep the wind off until it blooms." },
+  { slug: "record_v19", title: "record_v19", description: "An empty taxi goes round in the rain with a dream somebody left on the back seat." },
 ];

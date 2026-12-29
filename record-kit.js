@@ -352,13 +352,13 @@ window.recordKit = function (seed) {
 
   // ---- Cars --------------------------------------------------------------
   // About 0.26 long, driving toward +z, wheels on y = 0.
-  function car({ paint = [0.9, 0.5, 0.1], roof = paint, sign = null, open = false, parent, still } = {}) {
+  function car({ paint = [0.9, 0.5, 0.1], roof = paint, sign = null, open = false, clear = false, parent, still } = {}) {
     const root = node(parent, still), lamps = node(root), tail = node(root), top = node(root), cabin = node(root);
     root.slab([[-0.128, 0.022], [0.126, 0.022], [0.13, 0.034], [0.126, 0.05], [0.066, 0.06], [-0.122, 0.062], [-0.131, 0.04]], 0.112, paint)
       .box([0, 0.026, 0], [0.114, 0.008, 0.2], [0.05, 0.05, 0.06]);
     if (!open) {
-      cabin.slab([[-0.092, 0.06], [0.064, 0.06], [0.024, 0.096], [-0.066, 0.096]], 0.096, [0.16, 0.2, 0.26]);
-      root.slab([[-0.066, 0.095], [0.024, 0.095], [0.018, 0.102], [-0.06, 0.102]], 0.098, roof);
+      cabin.slab([[-0.092, 0.06], [0.064, 0.06], [0.024, 0.096], [-0.066, 0.096]], 0.096, clear ? [0.6, 0.75, 0.9] : [0.16, 0.2, 0.26], clear ? GLASS : MATTE);
+      root.slab([[-0.066, 0.095], [0.024, 0.095], [0.018, 0.102], [-0.06, 0.102]], 0.098, clear ? [0.6, 0.75, 0.9] : roof, clear ? GLASS : MATTE);
       for (const s of [-1, 1]) for (const [a, b] of [[[-0.092, 0.06], [-0.064, 0.097]], [[0.064, 0.06], [0.023, 0.097]], [[-0.014, 0.06], [-0.014, 0.097]]]) {
         root.tube([[s * 0.049, a[1], a[0]], [s * 0.049, b[1], b[0]]], 0.003, roof, MATTE, 6);
       }
