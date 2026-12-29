@@ -15,4 +15,5 @@ window.PIECES = [
   { slug: "clock_v1", title: "clock_v1", description: "The time in tiny glowing letters that scatter and regather every minute." },
   { slug: "voice_v1", title: "voice_v1", description: "Glowing letters that jump and spread with the loudness of your voice." },
   { slug: "record_v1", title: "record_v1", description: "A walled garden grows out of a spinning record, and four seasons pass over it." },
+  { slug: "record_v2", title: "record_v2", description: "After a goodbye, a garden on a record tips over into a crooked neon night." },
 ];
