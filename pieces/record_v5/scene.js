@@ -14,9 +14,8 @@ window.buildRecordScene = function () {
 
   // What a vertex belongs to; the shaders animate and color each kind.
   const KIND = {
-    plain: 0, ground: 2, trunk: 3, leaf: 4, bush: 5, grass: 7, flower: 8, petal: 10,
-    globe: 11, arm: 12, vinyl: 13, bead: 14, falling: 17, window: 18, solid: 20,
-    walker: 25
+    plain: 0, petal: 10, globe: 11, arm: 12, vinyl: 13, bead: 14, rain: 17, window: 18, solid: 20,
+    walker: 25, post: 26, lantern: 27
   };
 
   // Interleaved: position 3, normal 3, color 3, pivot 3, info 3 (kind, random, extra).
@@ -85,122 +84,39 @@ window.buildRecordScene = function () {
     return m;
   }
 
-  // ---- The garden, which turns with the record --------------------------
-  const garden = mesh();
-  // An island of grass; the record's grooves stay open around it. The road is a ring.
-  const REACH = 0.8, ROAD = 0.56;
-  const hill = (x, z) => {
-    const r = Math.hypot(x, z), shore = Math.max(0, Math.min(1, (REACH - r) / 0.05));
-    return 0.003 + shore * (2 - shore) * (0.024 + 0.075 * Math.exp(-r * r / 0.05) + 0.005 * Math.sin(9 * x + 1.3) * Math.sin(8 * z));
-  };
-  const road = (x, z) => Math.abs(Math.hypot(x, z) - ROAD);
-
+  // ---- The record itself -------------------------------------------------
+  const record = mesh();
   // Record, label and glowing beads around the platter.
-  const center = garden.vertex([0, 0, 0], [0, 1, 0], [1, 1, 1], [0, 0, 0], KIND.vinyl);
+  const center = record.vertex([0, 0, 0], [0, 1, 0], [1, 1, 1], [0, 0, 0], KIND.vinyl);
   const rim = [];
   for (let i = 0; i <= 128; i++) {
     const a = i / 128 * tau;
-    rim.push(garden.vertex([Math.cos(a), 0, Math.sin(a)], [0, 1, 0], [1, 1, 1], [0, 0, 0], KIND.vinyl));
+    rim.push(record.vertex([Math.cos(a), 0, Math.sin(a)], [0, 1, 0], [1, 1, 1], [0, 0, 0], KIND.vinyl));
   }
-  for (let i = 0; i < 128; i++) garden.face(center, rim[i], rim[i + 1]);
+  for (let i = 0; i < 128; i++) record.face(center, rim[i], rim[i + 1]);
   for (let i = 0; i < 128; i++) {
     const [a, b] = [i, i + 1].map(k => k / 128 * tau), n = [Math.cos(a), 0, Math.sin(a)];
-    garden.quad([[a, 0], [b, 0], [b, -0.05], [a, -0.05]].map(([t, y]) =>
+    record.quad([[a, 0], [b, 0], [b, -0.05], [a, -0.05]].map(([t, y]) =>
       [Math.cos(t) * (1 - y * 0.6), y, Math.sin(t) * (1 - y * 0.6)]), n, [0.05, 0.045, 0.045], [0, 0, 0], KIND.plain);
   }
   for (let i = 0; i < 110; i++) {
     const a = i / 110 * tau, w = 0.013;
     const t = [-Math.sin(a) * w, 0, Math.cos(a) * w], p = [Math.cos(a) * 1.045, -0.035, Math.sin(a) * 1.045];
-    garden.quad([add(p, t, -1), add(p, t), add(add(p, t), [0, 0.032, 0]), add(add(p, t, -1), [0, 0.032, 0])],
+    record.quad([add(p, t, -1), add(p, t), add(add(p, t), [0, 0.032, 0]), add(add(p, t, -1), [0, 0.032, 0])],
       [Math.cos(a), 0, Math.sin(a)], [1, 0.62, 0.24], [0, 0, 0], KIND.bead, random());
   }
 
-  // Ground. Grass, snow, the road and the footprints on it are painted by the shader.
-  const RINGS = 48, SPOKES = 120, rows = [];
-  for (let i = 0; i <= RINGS; i++) {
-    const row = [];
-    for (let j = 0; j <= SPOKES; j++) {
-      const r = i / RINGS * REACH, a = j / SPOKES * tau, x = Math.cos(a) * r, z = Math.sin(a) * r, e = 0.01;
-      const n = unit([hill(x - e, z) - hill(x + e, z), 2 * e, hill(x, z - e) - hill(x, z + e)]);
-      row.push(garden.vertex([x, hill(x, z), z], n, [1, 1, 1], [x, 0, z], KIND.ground));
-    }
-    rows.push(row);
-  }
-  for (let i = 0; i < RINGS; i++) for (let j = 0; j < SPOKES; j++) {
-    garden.face(rows[i][j], rows[i][j + 1], rows[i + 1][j + 1], rows[i][j], rows[i + 1][j + 1], rows[i + 1][j]);
-  }
-
-  // One tree in the middle, that has seen the whole walk.
-  {
-    const root = [0, hill(0, 0) - 0.006, 0], tips = [], trunk = KIND.trunk, leaf = KIND.leaf;
-    (function branch(from, dir, length, radius, depth) {
-      const points = [from], radii = [radius * (depth ? 1 : 1.35)];
-      let p = from, d = dir;
-      for (let i = 1; i <= 4; i++) {
-        d = unit(add(d, [between(-0.2, 0.2), 0.07, between(-0.2, 0.2)]));
-        p = add(p, d, length / 4);
-        points.push(p);
-        radii.push(radius * (1 - 0.1 * i));
-      }
-      const bark = between(0.85, 1.15);
-      garden.tube(points, radii, depth < 2 ? 9 : 5, [0.27 * bark, 0.18 * bark, 0.14 * bark], trunk, root);
-      if (depth >= 2) tips.push(p);
-      if (depth === 4) return;
-      const forks = depth === 0 ? 4 : 2 + (random() < 0.4 ? 1 : 0), turn = random() * tau;
-      for (let i = 0; i < forks; i++) {
-        const a = turn + i / forks * tau + between(-0.3, 0.3), lean = between(0.5, 0.8);
-        branch(p, unit(add(d, [Math.cos(a) * lean, 0.1, Math.sin(a) * lean])), length * between(0.62, 0.76), radius * 0.6, depth + 1);
-      }
-    })(root, [0, 1, 0], 0.155, 0.023, 0);
-    const crown = tint(tips.reduce((a, b) => add(a, b), [0, 0, 0]), 1 / tips.length);
-    for (let i = 0; i < 5200; i++) {
-      const tip = tips[Math.floor(random() * tips.length)], off = unit([between(-1, 1), between(-1, 1), between(-1, 1)]);
-      const p = add(tip, [off[0], off[1] * 0.75, off[2]], 0.062 * Math.sqrt(random()));
-      const n = unit(add(add(off, unit(sub(p, crown)), 0.9), [0, 0.35, 0])), warm = random();
-      const deep = 0.6 + 0.5 * Math.min(1, Math.hypot(...sub(p, crown)) / 0.17);
-      const c = [0.98 * deep, (0.52 + 0.34 * warm) * deep, (0.63 + 0.26 * warm) * deep];
-      garden.leaf(p, n, between(0.008, 0.0135), c, leaf, p, random(), warm);
-    }
-  }
-
-  // Shrubs and conifers on both sides of the road.
-  for (let i = 0; i < 95; i++) {
-    const a = random() * tau, r = random() < 0.35 ? between(0.2, 0.4) : between(0.7, 0.755), x = Math.cos(a) * r, z = Math.sin(a) * r;
-    const base = [x, hill(x, z), z], rand = random();
-    const pine = random() < 0.42, size = between(0.5, 0.95);
-    const green = pine ? [0.045, 0.17, 0.095] : [between(0.08, 0.17), between(0.2, 0.31), 0.075];
-    if (pine) {
-      const tall = 0.125 * size;
-      for (let k = 0; k < 90; k++) {
-        const u = random(), b = random() * tau, w = (1 - u) * 0.032 * size * between(0.6, 1);
-        const n = unit([Math.cos(b), 0.5, Math.sin(b)]);
-        garden.leaf(add(base, [Math.cos(b) * w, 0.008 + u * tall, Math.sin(b) * w]), n, 0.011, tint(green, between(0.7, 1.35)), KIND.bush, base, rand);
-      }
-    } else {
-      for (let k = 0; k < 80; k++) {
-        const n = unit([between(-1, 1), between(-0.2, 1), between(-1, 1)]), w = 0.042 * size * between(0.75, 1);
-        garden.leaf(add(base, [n[0] * w, 0.012 + n[1] * w * 1.15, n[2] * w]), n, 0.011, tint(green, between(0.65, 1.35)), KIND.bush, base, rand);
-      }
-    }
-  }
-
-  // Grass blades.
-  const free = (x, z) => road(x, z) > 0.118;
-  for (let i = 0; i < 8500; i++) {
-    const a = random() * tau, r = Math.sqrt(random()) * 0.785, x = Math.cos(a) * r, z = Math.sin(a) * r;
-    if (!free(x, z)) continue;
-    const base = [x, hill(x, z) - 0.002, z], b = random() * tau, w = 0.0035, tall = between(0.01, 0.024), k = between(0.75, 1.3);
-    const c = [between(0.18, 0.28) * k, between(0.26, 0.36) * k, 0.09 * k], n = unit([Math.cos(b) * 0.4, 1, Math.sin(b) * 0.4]);
-    const ids = [[-Math.sin(b) * w, 0, Math.cos(b) * w], [Math.sin(b) * w, 0, -Math.cos(b) * w], [Math.cos(b) * tall * 0.4, tall, Math.sin(b) * tall * 0.4]]
-      .map((o, j) => garden.vertex(add(base, o), n, tint(c, j === 2 ? 1.35 : 0.6), base, KIND.grass, random(), j === 2 ? 1 : 0));
-    garden.face(...ids);
-  }
-
-  // Flowers along the road. They open where the two have walked together.
-  for (let i = 0; i < 1500; i++) {
-    const a = random() * tau, side = random() < 0.5 ? -1 : 1, r = ROAD + side * (0.122 + 0.085 * random() ** 1.6), x = Math.cos(a) * r, z = Math.sin(a) * r;
-    const base = [x, hill(x, z), z], c = random() < 0.4 ? [1, 0.95, 0.88] : random() < 0.6 ? [1, 0.56, 0.72] : [1, 0.8, 0.3];
-    garden.leaf(add(base, [0, between(0.018, 0.036), 0]), unit([between(-0.4, 0.4), 1, between(-0.4, 0.4)]), between(0.0085, 0.0135), c, KIND.flower, base, random());
+  // ---- What stands on it: a night street, for this song only --------------
+  const street = mesh();
+  // Street lamps on the inside of the ring road, reaching out over it.
+  const LAMPS = 12;
+  for (let i = 0; i < LAMPS; i++) {
+    const a = tau / 4 - (i + 0.5) / LAMPS * tau, at = (r, y) => [Math.cos(a) * r, y, Math.sin(a) * r], iron = [0.2, 0.21, 0.25];
+    const put = (points, radii, sides = 7) => street.tube(points, radii, sides, iron, KIND.post, [0, 0, 0], i);
+    put([at(0.41, 0), at(0.41, 0.02), at(0.41, 0.028), at(0.41, 0.05), at(0.41, 0.4)], [0.02, 0.018, 0.011, 0.0075, 0.0055], 8);
+    put([0.4, 0.425, 0.44, 0.443, 0.435].map((y, k) => at(0.41 + 0.0225 * k, y)), [0.0055, 0.005, 0.005, 0.005, 0.005]);
+    put([at(0.5, 0.44), at(0.5, 0.428), at(0.5, 0.412)], [0.004, 0.01, 0.017], 10);
+    street.ball(at(0.5, 0.396), 0.026, [1, 1, 1], KIND.lantern, [0, 0, 0], i, 1.15, 10);
   }
 
   // The two who walk. Each stands at the origin facing +z with +x away from the middle of
@@ -208,8 +124,8 @@ window.buildRecordScene = function () {
   for (const who of [0, 1]) {
     const coat = who ? [1, 0.2, 0.36] : [1, 0.68, 0.14], legs = who ? [0.2, 0.08, 0.1] : [0.16, 0.12, 0.13];
     const skin = [1, 0.78, 0.6], hair = who ? [0.24, 0.1, 0.06] : [0.09, 0.06, 0.06], wide = who ? 0.021 : 0.027;
-    const limb = (part, joint, points, radii, c) => garden.tube(points, radii, 8, c, KIND.walker, joint, part, who);
-    const round = (part, joint, at, r, c, stretch = 1) => garden.ball(at, r, c, KIND.walker, joint, part, stretch, 10, who);
+    const limb = (part, joint, points, radii, c) => street.tube(points, radii, 8, c, KIND.walker, joint, part, who);
+    const round = (part, joint, at, r, c, stretch = 1) => street.ball(at, r, c, KIND.walker, joint, part, stretch, 10, who);
     // She wears a skirt that flares to the knee; he is broader, in a short coat.
     limb(0, [0, 0, 0], who ? [[0, 0.06, 0], [0, 0.09, 0], [0, 0.132, 0], [0, 0.166, 0], [0, 0.18, 0], [0, 0.19, 0]] : [[0, 0.094, 0], [0, 0.13, 0], [0, 0.166, 0], [0, 0.18, 0], [0, 0.19, 0]],
       who ? [0.045, 0.033, 0.0165, 0.022, 0.017, 0.007] : [0.027, 0.024, 0.03, 0.023, 0.008], coat);
@@ -231,11 +147,11 @@ window.buildRecordScene = function () {
     }
   }
 
-  // Air: blossom, later snow, coming down, moved by the shader as small sprites.
-  for (let i = 0; i < 420; i++) {
-    const a = random() * tau, r = Math.sqrt(random()) * 0.78, s = 0.0062;
-    garden.quad([[-s, 0, 0], [0, -s * 0.6, 0], [s, 0, 0], [0, s * 0.6, 0]], [0, 1, 0], [1, between(0.55, 0.8), between(0.65, 0.85)],
-      [Math.cos(a) * r, random(), Math.sin(a) * r], KIND.falling, random());
+  // Rain, moved by the shader as thin streaks.
+  for (let i = 0; i < 700; i++) {
+    const a = random() * tau, r = Math.sqrt(random()) * 0.96, w = 0.0016, h = between(0.014, 0.026);
+    street.quad([[-w, -h, 0], [w, -h, 0], [w, h, 0], [-w, h, 0]], [0, 1, 0], [0.6, 0.72, 1],
+      [Math.cos(a) * r, random(), Math.sin(a) * r], KIND.rain, random());
   }
 
   // ---- The dark room around it ------------------------------------------
@@ -326,5 +242,5 @@ window.buildRecordScene = function () {
   put([[0.03, 0, 0.95], [0.1, 0.012, 0.965]], [0.005, 0.004], 6);
   put([[-0.004, -0.03, 0.96], [-0.004, -0.075, 0.965]], [0.006, 0.001], 6);
 
-  return { garden: garden.done(), room: room.done(), arm: arm.done(), lamp };
+  return { record: record.done(), street: street.done(), room: room.done(), arm: arm.done(), lamp };
 };
