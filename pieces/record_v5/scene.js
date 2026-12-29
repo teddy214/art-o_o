@@ -203,8 +203,28 @@ window.buildRecordScene = function () {
     garden.leaf(add(base, [0, between(0.018, 0.036), 0]), unit([between(-0.4, 0.4), 1, between(-0.4, 0.4)]), between(0.0085, 0.0135), c, KIND.flower, base, random());
   }
 
-  // The two who walk: small lights. The last number says which.
-  for (const who of [0, 1]) garden.ball([0, 0, 0], 0.03, [1, 1, 1], KIND.walker, [0, 0, 0], 0, 1, 10, who);
+  // The two who walk. Each stands at the origin facing +z with +x away from the middle of
+  // the record; the shader moves the joints. Parts: 0 body, 1 head, 2-3 legs, 4-5 arms.
+  for (const who of [0, 1]) {
+    const coat = who ? [0.3, 0.6, 1] : [1, 0.6, 0.2], legs = who ? [0.1, 0.15, 0.3] : [0.24, 0.13, 0.08];
+    const skin = [1, 0.78, 0.6], hair = who ? [0.1, 0.07, 0.09] : [0.2, 0.1, 0.05], hem = who ? 0.074 : 0.096;
+    const limb = (part, joint, points, radii, c) => garden.tube(points, radii, 8, c, KIND.walker, joint, part, who);
+    const round = (part, joint, at, r, c, stretch = 1) => garden.ball(at, r, c, KIND.walker, joint, part, stretch, 10, who);
+    limb(0, [0, 0, 0], [[0, hem, 0], [0, 0.128, 0], [0, 0.166, 0], [0, 0.18, 0], [0, 0.19, 0]], [who ? 0.033 : 0.028, 0.021, 0.026, 0.02, 0.008], coat);
+    // A scarf, in the other one's color.
+    limb(0, [0, 0, 0], [[0, 0.177, 0], [0, 0.183, 0], [0, 0.189, 0]], [0.012, 0.0165, 0.012], who ? [1, 0.7, 0.35] : [0.5, 0.75, 1]);
+    const neck = [0, 0.186, 0];
+    round(1, neck, [0, 0.208, 0.002], 0.0205, skin);
+    round(1, neck, [0, 0.2135, -0.0045], 0.022, hair);
+    if (who) round(1, neck, [0, 0.202, -0.0095], 0.019, hair);
+    for (const s of [-1, 1]) {
+      const x = s * 0.012, hip = [x, 0.11, 0], shoulder = [s * 0.023, 0.17, 0], out = s * 0.029;
+      limb(s < 0 ? 2 : 3, hip, [[x, 0.112, 0], [x, 0.062, 0], [x, 0.054, 0], [x, 0.008, 0]], [0.012, 0.0105, 0.01, 0.008], legs);
+      limb(s < 0 ? 2 : 3, hip, [[x, 0.007, -0.01], [x, 0.007, -0.007], [x, 0.007, 0.012], [x, 0.005, 0.02]], [0.001, 0.0085, 0.0085, 0.001], legs);
+      limb(s < 0 ? 4 : 5, shoulder, [shoulder, [out, 0.135, 0], [out, 0.1, 0]], [0.0095, 0.008, 0.007], coat);
+      round(s < 0 ? 4 : 5, shoulder, [out, 0.096, 0], 0.0075, skin);
+    }
+  }
 
   // Air: blossom, later snow, coming down, moved by the shader as small sprites.
   for (let i = 0; i < 420; i++) {

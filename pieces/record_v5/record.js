@@ -1,7 +1,7 @@
-// record_v5: the meaning of a song on a record. Two lights walk side by side around a
+// record_v5: the meaning of a song on a record. Two people walk side by side around a
 // ring road and flowers open behind them. One hurries ahead, and the other is left
 // behind and lost. Alone in the snow it stops; the record is wound back to the start;
-// and this time it keeps the other's pace, all the way around.
+// and this time they hold hands and keep one pace, all the way around.
 (function () {
   "use strict";
 
@@ -57,16 +57,17 @@
       trace: ease(0, 1.4, t) * (1 - ease(47.4, 49.4, t)),
       whole: span(45.4, 46.8, 47.6, 49.6, t),
       wound: span(27.8, 28.8, 32, 33, t),
-      halt: span(21.5, 23.6, 27, 28.2, t)
+      halt: span(21.5, 23.6, 27, 28.2, t),
+      hold: span(34.2, 36.4, 47.6, 49.4, t)
     };
   }
 
-  // The record turns under their feet: whoever leads stays near the front, and
+  // The record turns under their feet: whoever leads stays at the front left, and
   // whoever falls behind is carried away.
-  const turning = t => -walk(t)[0] * TURN + 0.42;
+  const turning = t => -walk(t)[0] * TURN - 1.12;
 
   const NAMES = ["play", "wilt", "bloom", "falling", "cold", "lamp", "crown", "headA", "headB",
-    "lostB", "ghost", "trace", "whole", "wound", "halt"];
+    "lostB", "ghost", "trace", "whole", "wound", "halt", "hold"];
   const STATE = NAMES.map((name, i) => "#define " + name + " uState[" + i + "]").join("\n");
 
   // ---- Shaders ----------------------------------------------------------
@@ -77,16 +78,14 @@
       vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
       return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
     }`;
-  // Where on the ring a place is, and where each light floats now.
+  // Where on the ring a place is, and where each one walks now.
   const WALK = `
-    uniform float uState[15], uTime;
+    uniform float uState[16], uTime;
     float around(vec2 p) { return fract((1.5708 - atan(p.y, p.x)) / 6.28319); }
     vec3 walker(float who) {
-      float u = who > .5 ? headB : headA, a = 1.5708 - u * 6.28319, step_ = abs(sin(u * 94.248));
-      // Alone and stopped, it turns to look back and finds nobody there.
-      float look = who > .5 ? 0. : halt * .035 * sin(uTime * 1.1); a += look;
-      float r = .56 + (who > .5 ? .055 : -.055);
-      return vec3(cos(a) * r, .1 + .016 * step_ - .02 * (who > .5 ? lostB : halt), sin(a) * r);
+      float u = who > .5 ? headB : headA, a = 1.5708 - u * 6.28319, r = .56 + (who > .5 ? .055 : -.055);
+      vec2 at = vec2(cos(a), sin(a)) * r;
+      return vec3(at.x, .027 + .005 * sin(9. * at.x + 1.3) * sin(8. * at.y), at.y);
     }`;
   const VERTEX = HEAD + STATE + WALK + `
     layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNor; layout(location=2) in vec3 aCol;
@@ -110,7 +109,32 @@
         g *= 1. + .4 * sin(g * 3.1416) + .15 * whole * sin(uTime * 5. - here * 40.);
         p = aPiv + (p - aPiv) * g; p.x += sin(uTime * 1.5 + aPiv.x * 15.) * .002; if (g < .01) p.y = -.2;
       } else if (kind == 25) {
-        p = p * (1. + .35 * whole) * trace * (aInfo.z > .5 ? 1. - lostB : 1.) + walker(aInfo.z);
+        // Walking: each foot is on the ground exactly where its print is left.
+        bool second = aInfo.z > .5; int part = int(r + .5);
+        float u = second ? headB : headA, phase = u * 94.248, side = part == 2 || part == 4 ? -1. : 1.;
+        float going = smoothstep(0., .01, min(u, 1. - u)) * (second ? 1. - lostB : 1. - halt), swing = .47 * cos(phase) * going;
+        if (part == 2 || part == 3) {
+          if (p.y < .058) {
+            float knee = -1.05 * max(side * sin(phase), 0.) * going; vec2 joint = vec2(0., .058);
+            p.zy = turn(p.zy - joint, knee) + joint; n.zy = turn(n.zy, knee);
+          }
+          p.zy = turn(p.zy - aPiv.zy, -side * swing) + aPiv.zy; n.zy = turn(n.zy, -side * swing);
+        } else if (part > 3) {
+          // The hand next to the other one is taken, on the second walk.
+          float held = second == (side < 0.) ? hold : 0., a = side * swing * .85 * (1. - held), wide = side * .32 * held;
+          p.zy = turn(p.zy - aPiv.zy, a) + aPiv.zy; n.zy = turn(n.zy, a);
+          p.xy = turn(p.xy - aPiv.xy, wide) + aPiv.xy; n.xy = turn(n.xy, wide);
+        } else if (part == 1) {
+          // Alone and stopped, it looks for the other beside it, then bows its head.
+          float look = second ? -.6 * hold : halt * (1. + .5 * sin(uTime * 1.1)) + .6 * hold;
+          p.zx = turn(p.zx, look); n.zx = turn(n.zx, look);
+          float bow = second ? 0. : -.4 * halt;
+          p.zy = turn(p.zy - aPiv.zy, bow) + aPiv.zy; n.zy = turn(n.zy, bow);
+        }
+        p.y -= .11 * (1. - cos(swing));
+        p *= 1.2;
+        vec3 at = walker(aInfo.z); vec2 out_ = normalize(at.xz), ahead = vec2(out_.y, -out_.x);
+        p = vec3(out_ * p.x + ahead * p.z, p.y).xzy + at; n = vec3(out_ * n.x + ahead * n.z, n.y).xzy;
         if (aInfo.z > .5 && lostB > .97 || trace < .02) p.y = -.2;
       } else if (kind == 5) {
         p.x += sin(uTime * 1.2 + aPiv.x * 20.) * (p.y - aPiv.y) * .035;
@@ -164,7 +188,11 @@
       // Self-lit things first.
       if (kind == 25) {
         bool second = vInfo.z > .5; float f = max(dot(n, eye), 0.);
-        color = vec4(mix(second ? SKY : GOLD, vec3(1.), .05 + .75 * pow(f, 5.)) * (second ? 1. : 1. - .45 * halt) * 1.5, .85); return;
+        // Whoever is lost comes apart from the head down.
+        float left = (second ? 1. - lostB : 1.) * trace;
+        if (hash(floor(gl_FragCoord.xy * .5)) + 2.5 * (vLocal.y - .03) > left * 1.75) discard;
+        vec3 seen = vCol * (.3 + .4 * max(n.y, 0.) + .6 * f * f + .3 * max(dot(n, uSun), 0.)) + (second ? SKY : GOLD) * pow(1. - f, 2.) * .55;
+        color = vec4(seen * (second ? 1. : 1. - .3 * halt) * 1.1, .9); return;
       }
       if (kind == 11) {
         float f = max(dot(n, eye), 0.); vec3 h = normalize(eye + vec3(-.1, .25, 0.));
@@ -230,8 +258,8 @@
         if (kind == 5) base = mix(base, vec3(.5, .56, .68), cold * .45 * smoothstep(.0, .8, n.y));
         vec3 light = sky * (.62 + .38 * n.y) + warm * 1.02 * d * s + lampColor * glow * .55 * max(.3 + .7 * dot(n, toLamp), 0.);
         light += vec3(.3, .3, .31) * max(dot(n, normalize(vec3(-.5, .3, .8))), 0.);
-        // The two lights shine on whatever is close.
-        vec3 first = walker(0.) - vLocal, other = walker(1.) - vLocal;
+        // The two of them glow on whatever is close.
+        vec3 chest = vec3(0., .1, 0.), first = walker(0.) + chest - vLocal, other = walker(1.) + chest - vLocal;
         light += GOLD * .016 / (.006 + dot(first, first)) * .55 * (1. - .4 * halt) * trace + SKY * .016 / (.006 + dot(other, other)) * .55 * (1. - lostB) * trace;
         vec3 seen = pow(base * light, vec3(.92)) * 1.04;
         seen += glowing;
