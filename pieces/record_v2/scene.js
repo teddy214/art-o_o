@@ -16,7 +16,7 @@ window.buildRecordScene = function () {
   const KIND = {
     plain: 0, wall: 1, ground: 2, trunk: 3, leaf: 4, bush: 5, rose: 6, grass: 7,
     flower: 8, person: 9, petal: 10, globe: 11, arm: 12, vinyl: 13, bead: 14,
-    bird: 15, rain: 16, falling: 17, window: 18, sleeve: 19, solid: 20,
+    bird: 15, rain: 16, falling: 17, window: 18, solid: 20,
     house: 21, sign: 22
   };
 
@@ -370,11 +370,6 @@ window.buildRecordScene = function () {
   room.tube([[lamp[0], 0.2, lamp[2]], [lamp[0], 0.285, lamp[2]]], [0.1, 0.075], 24, [0.75, 0.48, 0.16], KIND.solid);
   room.ball(lamp, 0.185, [1, 0.8, 0.5], KIND.globe, lamp, 0, 1, 24);
 
-  // The record sleeve is its own piece, so it can lie wherever the screen has room.
-  const sleeve = mesh();
-  sleeve.face(...[[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]].map(([u, v]) =>
-    sleeve.vertex([u, 0, v], [0, 1, 0], [1, 1, 1], [(u + 1) / 2, (v + 1) / 2, 0], KIND.sleeve)));
-
   // ---- The tone arm, built around its own pivot and pointing along +z ---
   const arm = mesh(), glass = [0.35, 0.78, 0.95];
   const put = (points, radii, sides = 14) => arm.tube(points, radii, sides, glass, KIND.arm);
@@ -386,5 +381,5 @@ window.buildRecordScene = function () {
   put([[0.03, 0, 0.95], [0.1, 0.012, 0.965]], [0.005, 0.004], 6);
   put([[-0.004, -0.03, 0.96], [-0.004, -0.075, 0.965]], [0.006, 0.001], 6);
 
-  return { garden: garden.done(), room: room.done(), arm: arm.done(), sleeve: sleeve.done(), lamp, hill };
+  return { garden: garden.done(), room: room.done(), arm: arm.done(), lamp, hill };
 };

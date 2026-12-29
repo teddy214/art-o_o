@@ -13,25 +13,14 @@
 
   const LOOP = 72;        // seconds for the whole story
   const LAP = 24;         // seconds for one calm turn of the record
-  const WORDS = ["tonight", "neon", "alone", "skip", "louder", "lean", "rain", "door",
-    "street", "spark", "laugh", "cold", "maybe", "dawn", "tilt", "stay"];
-  // What the sleeve says in each scene, in two rows, and when.
-  const LINES = [
-    [7, 14.3, "우리 꽤", "반듯했는데"],
-    [15.2, 24.8, "문 닫히는", "소리만 남았다"],
-    [25.6, 32.2, "그래, 오늘은", "똑바로 안 서"],
-    [33, 47, "더 크게,", "아무도 못 듣게"],
-    [49, 59.5, "사실은", "조금 추웠어"],
-    [61, 70.5, "내일은,", "아마도"]
-  ];
+  const LETTERS = Array.from({ length: 94 }, (_, i) => String.fromCharCode(33 + i));
   const SKIPS = [25.5, 26.2, 26.9, 28.4, 30.2, 36.1, 40.4, 43.8];
 
   // The story: every part of the picture as a function of time.
   function story(t) {
     let jolt = 0;
     for (const at of SKIPS) if (t > at) jolt += Math.exp((at - t) * 5);
-    const tip = t - 25.5, line = LINES.findIndex(l => t < l[1] + 0.6);
-    const [from, to] = LINES[Math.max(0, line)];
+    const tip = t - 25.5;
     return {
       play: span(0.6, 2.4, 69, 71.5, t),
       wall: Math.min(clamp((t - 2) / 3.8), 1 - clamp((t - 65) / 4.5)),
@@ -55,10 +44,7 @@
       spot: span(48, 51, 60, 64, t),
       // The tip-over: a jolt that swings past and settles, and never quite heals.
       lean: t < 25.5 ? 0.22 * (1 - ease(0, 7, t)) : t < 61 ? 1 - Math.exp(-tip * 2.4) * Math.cos(tip * 7) : 1 - 0.78 * ease(61, 69, t),
-      jolt: Math.min(1, jolt),
-      line: Math.max(0, line),
-      sweep: clamp((t - from) / 2.6),
-      ink: line < 0 ? 0 : span(from - 0.3, from + 0.2, to, to + 0.6, t)
+      jolt: Math.min(1, jolt)
     };
   }
 
@@ -106,7 +92,7 @@
     ];
   }
   const NAMES = ["play", "wall", "green", "tree", "plants", "leaves", "flowers", "wilt", "falling", "rain", "cold", "neon",
-    "city", "lights", "birds", "open", "door", "lamp", "spot", "lean", "jolt", "line", "sweep", "ink"];
+    "city", "lights", "birds", "open", "door", "lamp", "spot", "lean", "jolt"];
   const STATE = NAMES.map((name, i) => "#define " + name + " uState[" + i + "]").join("\n");
 
   // ---- Shaders ----------------------------------------------------------
@@ -198,7 +184,7 @@
       if (int(vInfo.x + .5) == 2 && length(vLocal.xz) > green) discard; }`;
   const FRAGMENT = HEAD + STATE + NOISE + `
     in vec3 vPos, vNor, vCol, vLocal, vPiv, vInfo; in vec4 vLit; out vec4 color;
-    uniform float uState[24], uTime; uniform vec3 uEye, uSun, uLampAt; uniform vec4 uWho[4]; uniform sampler2D uVinyl, uSleeve; uniform sampler2D uShadow;
+    uniform float uState[24], uTime; uniform vec3 uEye, uSun, uLampAt; uniform vec4 uWho[4]; uniform sampler2D uVinyl; uniform sampler2D uShadow;
     float shade(float bias) {
       vec3 s = vLit.xyz / vLit.w * .5 + .5; if (s.x < 0. || s.y < 0. || s.x > 1. || s.y > 1. || s.z > 1.) return 1.;
       // Compared by hand: built-in depth comparison is not dependable on every phone.
@@ -252,16 +238,6 @@
         float s = shade(.002);
         color = vec4(base * (.55 + .75 * s) * (.45 + .55 * warm), .5); return;
       }
-      if (kind == 19) {
-        base = texture(uSleeve, vPiv.xy).rgb;
-        // The current line lights up from left to right, one row after the other.
-        float row = step(.6, vPiv.y), sung = smoothstep(0., .05, sweep * 2. - row - (vPiv.x - .06) * 1.08);
-        float words = step(.36, vPiv.y) * step(vPiv.y, .84), bright = smoothstep(.1, .5, base.g);
-        vec3 lightUp = mix(mix(vec3(1., .82, .55), vec3(.72, .86, 1.), cold), vec3(1., .42, .66), neon);
-        base = mix(base * .62, base * lightUp * mix(.2, 1.25, sung) * ink, words * bright);
-        color = vec4(base, .94); return;
-      }
-
       if (kind == 2) {
         vec2 q = vLocal.xz; float d = length(q);
         float ragged = green * 1.12 + (noise(vec2(atan(q.y, q.x) * 4., 3.)) - .5) * .2 * (1. - green) + (hash(floor(q * 34.)) - .5) * .09 * (1. - green);
@@ -340,7 +316,7 @@
   const SCREEN = HEAD + "void main() { vec2 p = vec2(gl_VertexID & 1, gl_VertexID >> 1) * 4. - 1.; gl_Position = vec4(p, 0., 1.); }";
   // Prints the scene as letters: large ones in the dark room, tiny ones in the garden.
   const PRINT = HEAD + NOISE + `
-    out vec4 color; uniform sampler2D uScene, uGlyphs; uniform highp usampler2D uText;
+    out vec4 color; uniform sampler2D uScene, uGlyphs;
     uniform vec2 uSize, uSlant; uniform float uTime, uDot, uSlip;
     vec2 back(vec2 p) { return vec2(uSlant.x * p.x + uSlant.y * p.y, -uSlant.y * p.x + uSlant.x * p.y); }
     float letter(vec2 at, vec2 cell, float pick) {
@@ -360,11 +336,9 @@
       vec4 wide = textureLod(uScene, vec2(1., -1.) * (back((b + .5) * large) / uSize) + vec2(0., 1.), 1.5);
       float slow = floor(uTime * .35 + hash(a) * 8.), late = floor(uTime * .22 + hash(b + 7.) * 8.);
       float tiny = letter(at, small, floor(hash(a + slow * 17.) * 94.));
-      uint word = texelFetch(uText, (ivec2(b) + 1280) % ivec2(128), 0).r;
-      float big = letter(at, large, word > 0u ? float(word) - 1. : floor(hash(b + late * 31.) * 94.));
+      float big = letter(at, large, floor(hash(b + late * 31.) * 94.));
       vec3 garden = mix(here.rgb, near, .2) * (.66 + 1.05 * tiny);
-      vec3 dim = mix(here.rgb, wide.rgb, .55); if (word > 0u) dim = min(dim, vec3(.19));
-      vec3 dark = dim * (.42 + (word > 0u ? 5.2 : 1.9) * big) + (word > 0u ? .035 * big : 0.);
+      vec3 dark = mix(here.rgb, wide.rgb, .55) * (.42 + 3. * big);
       vec3 solid = here.rgb * (.9 + .25 * tiny);
       vec3 c = here.a < .5 ? mix(dark, garden, here.a * 2.) : mix(garden, solid, here.a * 2. - 1.);
       // A soft bloom from the shrunken copies of the picture.
@@ -374,7 +348,7 @@
       color = vec4(c, 1.);
     }`;
 
-  // ---- Drawn images: the record, its sleeve, the letters ----------------
+  // ---- Drawn images: the record and the letters -------------------------
   function sheet(w, h) {
     const c = document.createElement("canvas");
     c.width = w;
@@ -410,7 +384,7 @@
     };
     for (let r = 0.29, k = 0; r < 0.97; r += 0.034, k++) {
       for (let a = k * 1.9, stop = a + 5.9; a < stop;) {
-        const word = WORDS[(k * 5 + Math.floor(a * 7)) % WORDS.length];
+        const word = Array.from({ length: 6 }, (_, i) => LETTERS[(k * 53 + Math.floor(a * 97) + i * 41) % LETTERS.length]).join("");
         a += around(word, r * m, a, "18px " + MONO, k % 3 ? "#55505a" : "#7c747c") + 0.16 + ((k * 37 + a * 91) % 1) * 0.5;
       }
     }
@@ -430,7 +404,7 @@
     }
     for (let r = 0.2, k = 0; r > 0.03; r -= 0.025, k++) {
       let line = "";
-      while (line.length < 90) line += WORDS[(k + line.length) % WORDS.length] + "·";
+      while (line.length < 90) line += LETTERS[(k * 31 + line.length * 7) % LETTERS.length];
       ink.font = "bold 20px " + MONO;
       const count = Math.floor(6.2832 * r * m / (ink.measureText("m").width * 1.12));
       around(line.slice(0, count), r * m, k, "bold 20px " + MONO, "#b3907c");
@@ -440,31 +414,6 @@
     ink.beginPath();
     ink.arc(0, 0, 7, 0, 7);
     ink.fill();
-    return c;
-  }
-  function drawSleeve(index) {
-    const [c, ink] = sheet(768, 768), hangul = '-apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
-    ink.fillStyle = "#15111a";
-    ink.fillRect(0, 0, 768, 768);
-    ink.strokeStyle = "#7a5a78";
-    ink.lineWidth = 4;
-    ink.strokeRect(20, 20, 728, 728);
-    ink.fillStyle = "#c9a9bd";
-    ink.font = "34px " + MONO;
-    ink.fillText("side b", 52, 92);
-    ink.font = "600 40px " + hangul;
-    ink.textAlign = "right";
-    ink.fillText("삐딱한 밤", 716, 92);
-    ink.textAlign = "left";
-    ink.fillStyle = "#fff";
-    ink.font = "800 104px " + hangul;
-    ink.fillText(LINES[index][2], 48, 416, 672);
-    ink.fillText(LINES[index][3], 48, 588, 672);
-    // One groove for each scene; the current one is filled in.
-    LINES.forEach((_, i) => {
-      ink.fillStyle = i === index ? "#ff5f9a" : "#4b3a4e";
-      ink.fillRect(52 + i * 112, 676, 96, i === index ? 12 : 6);
-    });
     return c;
   }
   const GLYPH = { w: 32, h: 52 };
@@ -477,19 +426,6 @@
     for (let i = 0; i < 94; i++) ink.fillText(String.fromCharCode(33 + i), (i % 16 + 0.5) * GLYPH.w, (Math.floor(i / 16) + 0.5) * GLYPH.h + 2);
     return c;
   }
-  // A 128 by 128 page of cells, empty except for scattered words.
-  function writeWords() {
-    const page = new Uint8Array(128 * 128);
-    for (let row = 0; row < 128; row++) {
-      for (let x = (row * row * 7 + row * 13) % 29, k = row * row; x < 112; k++) {
-        const word = WORDS[(k * 7 + (row >> 2)) % WORDS.length];
-        [...word].forEach((letter, i) => { if (letter !== " ") page[row * 128 + x + i] = letter.charCodeAt(0) - 32; });
-        x += word.length + 9 + (k * k * 11 + row * 17) % 37;
-      }
-    }
-    return page;
-  }
-
   // ---- WebGL ------------------------------------------------------------
   let gl, programs, meshes, textures, targets, width = 0, height = 0, quality = 1;
   function program(vertex, fragment) {
@@ -522,7 +458,7 @@
   function setup() {
     programs = { scene: program(VERTEX, FRAGMENT), depth: program(VERTEX, DEPTH), print: program(SCREEN, PRINT) };
     meshes = {};
-    for (const name of ["garden", "room", "arm", "sleeve"]) {
+    for (const name of ["garden", "room", "arm"]) {
       const { data, index } = scene[name], vao = gl.createVertexArray();
       gl.bindVertexArray(vao);
       gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
@@ -535,11 +471,7 @@
       }
       meshes[name] = { vao, count: index.length };
     }
-    textures = { vinyl: image(drawVinyl()), sleeves: LINES.map((_, i) => image(drawSleeve(i))), glyphs: image(drawGlyphs()), text: gl.createTexture() };
-    gl.bindTexture(gl.TEXTURE_2D, textures.text);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8UI, 128, 128, 0, gl.RED_INTEGER, gl.UNSIGNED_BYTE, writeWords());
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    textures = { vinyl: image(drawVinyl()), glyphs: image(drawGlyphs()) };
     const shadow = gl.createTexture(), shadowBuffer = gl.createFramebuffer();
     gl.bindTexture(gl.TEXTURE_2D, shadow);
     gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, SHADOW, SHADOW);
@@ -574,10 +506,9 @@
   // The camera sits at a fixed angle and frames the record on any screen.
   let view, eye, right, up;
   function aim(roll, shakeX, shakeY) {
-    // Upright screens leave room below for the sleeve, wide ones beside the record.
-    const tilt = 0.68, away = 7, aspect = width / height, wide = aspect > 1.45;
-    const half = wide ? 1.36 : Math.max(2.2, 1.17 / aspect), lift = wide ? 0.32 : -0.12;
-    const at = [wide ? Math.max(-0.35, 1.72 - half * aspect) : 0, lift * Math.cos(tilt), -lift * Math.sin(tilt)];
+    const tilt = 0.68, away = 7, aspect = width / height;
+    const half = Math.max(1.36, 1.17 / aspect), lift = aspect < 1 ? 0.02 : 0.32;
+    const at = [0, lift * Math.cos(tilt), -lift * Math.sin(tilt)];
     eye = [at[0], at[1] + away * Math.sin(tilt), at[2] + away * Math.cos(tilt)];
     const camera = look(eye, at), f = away / half, near = 2, distant = 16;
     const c = Math.cos(roll), s = Math.sin(roll);
@@ -586,9 +517,6 @@
     view = times([f / aspect * c, f * s, 0, 0, -f / aspect * s, f * c, 0, 0, 0, 0, (distant + near) / (near - distant), -1, 0, 0, 2 * distant * near / (near - distant), 0], camera.matrix);
     // Shaking slides the finished picture, in screen units.
     for (let i = 0; i < 4; i++) { view[i * 4] += shakeX * view[i * 4 + 3]; view[i * 4 + 1] += shakeY * view[i * 4 + 3]; }
-    // Where the sleeve lies: x, z, half its size, and its turn.
-    const left = at[0] - half * aspect;
-    return wide ? [Math.max(-1.95, (left - 1.1) / 2), 0.2, Math.min(0.56, (-1.12 - left) * 0.43), 0.06] : [0, 1.92, 0.58, -0.05];
   }
 
   function fit() {
@@ -660,7 +588,7 @@
     // Everything leans: the record one way, the room and the letters the other.
     const wild = now.neon * 0.35, tip = rolled(-0.16 * now.lean + 0.03 * now.jolt + 0.02 * wild * Math.sin(time * 3.5), 0.05 * now.lean, 0.17 * now.lean);
     const shake = 0.02 * now.jolt + 0.006 * wild;
-    const [sx, sz, size, turn] = aim(0.055 * now.lean, shake * Math.sin(time * 31), shake * Math.sin(time * 37 + 1));
+    aim(0.055 * now.lean, shake * Math.sin(time * 31), shake * Math.sin(time * 37 + 1));
     const spin = times(tip, turned(turning(time), 0, 0, 0));
 
     // 1. Depth as seen from the light, for shadows.
@@ -684,15 +612,10 @@
     gl.uniform3fv(p.at("uSun"), SUN);
     gl.uniform3fv(p.at("uLampAt"), scene.lamp);
     bind(0, textures.vinyl);
-    bind(1, textures.sleeves[now.line]);
     bind(2, targets.shadow);
     gl.uniform1i(p.at("uVinyl"), 0);
-    gl.uniform1i(p.at("uSleeve"), 1);
     gl.uniform1i(p.at("uShadow"), 2);
     shape(p, "room", STILL);
-    const lay = turned(turn - 0.13 * now.lean, sx, -0.055, sz);
-    for (let i = 0; i < 12; i++) if (i !== 3 && i !== 7 && i !== 11) lay[i] *= size;
-    shape(p, "sleeve", lay);
     shape(p, "garden", spin);
     // The glass arm swings in low, then lifts to clear the rising wall.
     gl.enable(gl.BLEND);
@@ -712,10 +635,8 @@
     const q = programs.print;
     q.use();
     bind(1, textures.glyphs);
-    bind(2, textures.text);
     gl.uniform1i(q.at("uScene"), 0);
     gl.uniform1i(q.at("uGlyphs"), 1);
-    gl.uniform1i(q.at("uText"), 2);
     gl.uniform2f(q.at("uSize"), canvas.width, canvas.height);
     gl.uniform1f(q.at("uTime"), time);
     gl.uniform1f(q.at("uDot"), targets.ratio);
