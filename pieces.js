@@ -18,4 +18,5 @@ window.PIECES = [
   { slug: "record_v2", title: "record_v2", description: "After a goodbye, a garden on a record tips over into a crooked neon night." },
   { slug: "record_v3", title: "record_v3", description: "Eyeliner, hairspray, leather and a scowl: getting ready for a crooked night." },
   { slug: "record_v4", title: "record_v4", description: "Two trees lean on each other until one is gone, and the other keeps leaning." },
+  { slug: "record_v5", title: "record_v5", description: "Two lights walk a road on a record; one is lost, and they get to walk it again." },
 ];
