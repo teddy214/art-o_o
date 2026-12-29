@@ -54,6 +54,9 @@ gallery.js        builds cards from pieces.js
 pieces.js         the list of pieces (edit this to add one)
 player.js         the play bar every piece shares: pause and jump to a moment
 player.css        play bar styles
+record-stage.js   the turntable, room, light and printing shared by record_v7 and later
+record-kit.js     shapes, people, cars and trees for those pieces
+record-stage.css  their page styles
 pieces/heart_v1/  "I love you" words flowing along a heart
 ```
 
