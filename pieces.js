@@ -35,4 +35,5 @@ window.PIECES = [
   { slug: "record_v19", title: "record_v19", description: "An empty taxi goes round in the rain with a dream somebody left on the back seat." },
   { slug: "record_v20", title: "record_v20", description: "Life is a pop-up book, and two people make the empty page the best one." },
   { slug: "record_v21", title: "record_v21", description: "He says it is only fondness left over; his shadow says otherwise." },
+  { slug: "record_v22", title: "record_v22", description: "Two friends on a giant cracked pager, and half a heart waiting for its chance." },
 ];
