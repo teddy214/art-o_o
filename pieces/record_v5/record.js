@@ -121,7 +121,7 @@
           p.zy = turn(p.zy - aPiv.zy, -side * swing) + aPiv.zy; n.zy = turn(n.zy, -side * swing);
         } else if (part > 3) {
           // The hand next to the other one is taken, on the second walk.
-          float held = second == (side < 0.) ? hold : 0., a = side * swing * .85 * (1. - held), wide = side * .32 * held;
+          float held = second == (side < 0.) ? hold : 0., a = side * swing * .85 * (1. - held), wide = side * (second ? .37 : .23) * held;
           p.zy = turn(p.zy - aPiv.zy, a) + aPiv.zy; n.zy = turn(n.zy, a);
           p.xy = turn(p.xy - aPiv.xy, wide) + aPiv.xy; n.xy = turn(n.xy, wide);
         } else if (part == 1) {
@@ -132,7 +132,12 @@
           p.zy = turn(p.zy - aPiv.zy, bow) + aPiv.zy; n.zy = turn(n.zy, bow);
         }
         p.y -= .11 * (1. - cos(swing));
-        p *= 1.2;
+        if (second && part < 2) {
+          // Skirt and hair swing a little behind the step.
+          float loose = part == 0 ? smoothstep(.125, .06, p.y) * .007 : smoothstep(.2, .13, p.y) * .009;
+          p.xz += loose * going * vec2(sin(phase - .6), .5 * cos(2. * phase) - .5);
+        }
+        p *= second ? 1.16 : 1.27;
         vec3 at = walker(aInfo.z); vec2 out_ = normalize(at.xz), ahead = vec2(out_.y, -out_.x);
         p = vec3(out_ * p.x + ahead * p.z, p.y).xzy + at; n = vec3(out_ * n.x + ahead * n.z, n.y).xzy;
         if (aInfo.z > .5 && lostB > .97 || trace < .02) p.y = -.2;
@@ -178,7 +183,7 @@
     void main() {
       int kind = int(vInfo.x + .5); float r = vInfo.y;
       vec3 n = normalize(vNor), eye = normalize(uEye - vPos), base = vCol;
-      const vec3 GOLD = vec3(1., .62, .2), SKY = vec3(.32, .66, 1.);
+      const vec3 GOLD = vec3(1., .68, .16), ROSE = vec3(1., .26, .42);
       vec3 warm = mix(vec3(1., .86, .66), vec3(.56, .64, .82), cold) * mix(1., .72, cold);
       vec3 lampColor = mix(vec3(1., .72, .38), vec3(.62, .75, 1.), cold) * lamp;
       vec3 sky = mix(vec3(.3, .31, .33), vec3(.22, .27, .4), cold);
@@ -191,8 +196,8 @@
         // Whoever is lost comes apart from the head down.
         float left = (second ? 1. - lostB : 1.) * trace;
         if (hash(floor(gl_FragCoord.xy * .5)) + 2.5 * (vLocal.y - .03) > left * 1.75) discard;
-        vec3 seen = vCol * (.3 + .4 * max(n.y, 0.) + .6 * f * f + .3 * max(dot(n, uSun), 0.)) + (second ? SKY : GOLD) * pow(1. - f, 2.) * .55;
-        color = vec4(seen * (second ? 1. : 1. - .3 * halt) * 1.1, .9); return;
+        vec3 seen = vCol * (.3 + .4 * max(n.y, 0.) + .6 * f * f + .3 * max(dot(n, uSun), 0.)) + (second ? ROSE : GOLD) * pow(1. - f, 2.) * .55;
+        color = vec4(seen * (second ? 1. : 1. - .1 * halt) * 1.1, .9); return;
       }
       if (kind == 11) {
         float f = max(dot(n, eye), 0.); vec3 h = normalize(eye + vec3(-.1, .25, 0.));
@@ -239,12 +244,12 @@
         float shape_ = 1. - smoothstep(.85, 1.1, sole), near = exp(-dot(f, f) * 5.);
         float mark = (id + .5) / 30., head = second > .5 ? headB : headA, on = step(mark, head) * trace;
         float fresh = exp(-max(0., head - mark) * 20.);
-        vec3 tone = second > .5 ? SKY : GOLD;
+        vec3 tone = second > .5 ? ROSE : GOLD;
         if (second > .5) on *= 1. - smoothstep(mark * 2., mark * 2. + .3, lostB);
         glowing = tone * on * (shape_ * (.6 + .7 * fresh + .5 * whole * (.6 + .4 * sin(uTime * 5. - u * 40.))) + near * (.07 + .12 * fresh)) * mix(1., .8, cold * (1. - second));
         // The steps the two could have taken together.
         float missed = second * ghost * step(mark, headA) * step(.29, mark);
-        glowing += SKY * missed * (smoothstep(.75, .95, sole) - smoothstep(1.05, 1.3, sole)) * (1.1 + .4 * sin(uTime * 3. - mark * 60.));
+        glowing += ROSE * missed * (smoothstep(.75, .95, sole) - smoothstep(1.05, 1.3, sole)) * (1.1 + .4 * sin(uTime * 3. - mark * 60.));
         base *= mix(.6, 1., smoothstep(.8, .74, d));
       } else if (kind == 5) { base = mix(base, vec3(.2, .18, .12) * (.6 + base.g * 2.), wilt * .8);
       } else if (kind == 7) base = mix(base, vec3(base.g * .75, base.g * .68, base.g * .42), wilt);
@@ -260,7 +265,7 @@
         light += vec3(.3, .3, .31) * max(dot(n, normalize(vec3(-.5, .3, .8))), 0.);
         // The two of them glow on whatever is close.
         vec3 chest = vec3(0., .1, 0.), first = walker(0.) + chest - vLocal, other = walker(1.) + chest - vLocal;
-        light += GOLD * .016 / (.006 + dot(first, first)) * .55 * (1. - .4 * halt) * trace + SKY * .016 / (.006 + dot(other, other)) * .55 * (1. - lostB) * trace;
+        light += GOLD * .016 / (.006 + dot(first, first)) * .55 * (1. - .4 * halt) * trace + ROSE * .016 / (.006 + dot(other, other)) * .55 * (1. - lostB) * trace;
         vec3 seen = pow(base * light, vec3(.92)) * 1.04;
         seen += glowing;
         color = vec4(seen, print + .25 * min(1., glowing.r + glowing.b)); return;

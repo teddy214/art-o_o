@@ -206,19 +206,24 @@ window.buildRecordScene = function () {
   // The two who walk. Each stands at the origin facing +z with +x away from the middle of
   // the record; the shader moves the joints. Parts: 0 body, 1 head, 2-3 legs, 4-5 arms.
   for (const who of [0, 1]) {
-    const coat = who ? [0.3, 0.6, 1] : [1, 0.6, 0.2], legs = who ? [0.1, 0.15, 0.3] : [0.24, 0.13, 0.08];
-    const skin = [1, 0.78, 0.6], hair = who ? [0.1, 0.07, 0.09] : [0.2, 0.1, 0.05], hem = who ? 0.074 : 0.096;
+    const coat = who ? [1, 0.2, 0.36] : [1, 0.68, 0.14], legs = who ? [0.2, 0.08, 0.1] : [0.16, 0.12, 0.13];
+    const skin = [1, 0.78, 0.6], hair = who ? [0.24, 0.1, 0.06] : [0.09, 0.06, 0.06], wide = who ? 0.021 : 0.027;
     const limb = (part, joint, points, radii, c) => garden.tube(points, radii, 8, c, KIND.walker, joint, part, who);
     const round = (part, joint, at, r, c, stretch = 1) => garden.ball(at, r, c, KIND.walker, joint, part, stretch, 10, who);
-    limb(0, [0, 0, 0], [[0, hem, 0], [0, 0.128, 0], [0, 0.166, 0], [0, 0.18, 0], [0, 0.19, 0]], [who ? 0.033 : 0.028, 0.021, 0.026, 0.02, 0.008], coat);
+    // She wears a skirt that flares to the knee; he is broader, in a short coat.
+    limb(0, [0, 0, 0], who ? [[0, 0.06, 0], [0, 0.09, 0], [0, 0.132, 0], [0, 0.166, 0], [0, 0.18, 0], [0, 0.19, 0]] : [[0, 0.094, 0], [0, 0.13, 0], [0, 0.166, 0], [0, 0.18, 0], [0, 0.19, 0]],
+      who ? [0.045, 0.033, 0.0165, 0.022, 0.017, 0.007] : [0.027, 0.024, 0.03, 0.023, 0.008], coat);
     // A scarf, in the other one's color.
-    limb(0, [0, 0, 0], [[0, 0.177, 0], [0, 0.183, 0], [0, 0.189, 0]], [0.012, 0.0165, 0.012], who ? [1, 0.7, 0.35] : [0.5, 0.75, 1]);
+    limb(0, [0, 0, 0], [[0, 0.177, 0], [0, 0.183, 0], [0, 0.189, 0]], [0.012, 0.0165, 0.012], who ? [1, 0.78, 0.3] : [1, 0.4, 0.5]);
     const neck = [0, 0.186, 0];
     round(1, neck, [0, 0.208, 0.002], 0.0205, skin);
     round(1, neck, [0, 0.2135, -0.0045], 0.022, hair);
-    if (who) round(1, neck, [0, 0.202, -0.0095], 0.019, hair);
+    // Long hair down her back.
+    if (who) for (const x of [-0.012, 0, 0.012]) {
+      limb(1, neck, [[x * 0.8, 0.218, -0.012], [x, 0.196, -0.021], [x * 1.1, 0.165, -0.029], [x * 0.9, 0.138, -0.028], [x * 0.7, 0.128, -0.026]], [0.01, 0.0125, 0.0115, 0.0075, 0.001], hair);
+    }
     for (const s of [-1, 1]) {
-      const x = s * 0.012, hip = [x, 0.11, 0], shoulder = [s * 0.023, 0.17, 0], out = s * 0.029;
+      const x = s * 0.012, hip = [x, 0.11, 0], shoulder = [s * wide, 0.17, 0], out = s * (wide + 0.006);
       limb(s < 0 ? 2 : 3, hip, [[x, 0.112, 0], [x, 0.062, 0], [x, 0.054, 0], [x, 0.008, 0]], [0.012, 0.0105, 0.01, 0.008], legs);
       limb(s < 0 ? 2 : 3, hip, [[x, 0.007, -0.01], [x, 0.007, -0.007], [x, 0.007, 0.012], [x, 0.005, 0.02]], [0.001, 0.0085, 0.0085, 0.001], legs);
       limb(s < 0 ? 4 : 5, shoulder, [shoulder, [out, 0.135, 0], [out, 0.1, 0]], [0.0095, 0.008, 0.007], coat);
