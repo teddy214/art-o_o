@@ -49,7 +49,6 @@
       // The record tips with the second half and only mends when the memory returns.
       lean: t < 15.5 ? 0 : (1 - Math.exp(-tip * 2.4) * Math.cos(tip * 7)) * (1 - 0.65 * ease(29, 33, t)) * (1 - ease(37, 43, t)),
       jolt: Math.min(1, jolt),
-      clear: clamp(shot(t) * 1.15),
       leanA: LEAN + pass(BRAVADO, t) + stagger + breath + 0.13 * party * beat,
       leanB: LEAN + breath,
       tall: 1 + party * (0.07 + 0.075 * Math.cos((t - 15.5) * Math.PI * 3.8)) - 0.05 * span(30, 33, 38, 42, t),
@@ -71,9 +70,7 @@
     return -turns * TURN;
   }
 
-  // How close the camera is to the trees.
-  const shot = t => 0.7 + 0.15 * span(9, 12, 14.5, 15.6, t) - 0.26 * span(15.4, 16.4, 28.5, 32, t) + 0.3 * span(29, 33.5, 39, 44.5, t);
-  const NAMES = ["play", "wilt", "bloom", "falling", "cold", "neon", "heat", "lamp", "lean", "jolt", "clear",
+  const NAMES = ["play", "wilt", "bloom", "falling", "cold", "neon", "heat", "lamp", "lean", "jolt",
     "leanA", "leanB", "tall", "hop", "spike", "gone", "back", "ghost", "solid"];
   const STATE = NAMES.map((name, i) => "#define " + name + " uState[" + i + "]").join("\n");
 
@@ -88,7 +85,7 @@
   const VERTEX = HEAD + STATE + `
     layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNor; layout(location=2) in vec3 aCol;
     layout(location=3) in vec3 aPiv; layout(location=4) in vec3 aInfo;
-    uniform mat4 uView, uModel, uLight; uniform float uState[20], uTime; uniform vec3 uRight, uUp;
+    uniform mat4 uView, uModel, uLight; uniform float uState[19], uTime; uniform vec3 uRight, uUp;
     out vec3 vPos, vNor, vCol, vLocal, vPiv, vInfo; out vec4 vLit;
     vec2 turn(vec2 p, float a) { return vec2(cos(a) * p.x - sin(a) * p.y, sin(a) * p.x + cos(a) * p.y); }
     const vec3 ROOT_A = vec3(${scene.roots[0].map(x => x.toFixed(4))}), ROOT_B = vec3(${scene.roots[1].map(x => x.toFixed(4))});
@@ -107,7 +104,6 @@
         p.xz += (out_ * (aPiv.x - .6) * .5 + side * (aPiv.y - .5) * .5) * p.y * lean; p.y += (aPiv.z - .5) * .09 * lean * step(.1, aPos.y);
         // The wall dances like the bars of an equalizer.
         p.y *= 1. + neon * (.12 + .4 * sin(uTime * (4. + 3.5 * aPiv.x) + aPiv.y * 20.));
-        p.y *= 1. - .85 * clear * smoothstep(.1, .55, (uModel * vec4(p, 1.)).z);
       } else if (kind == 3) { p = bend(p, ROOT_A, leanA, tall); p.y += hop; }
       else if (kind == 4) {
         float grow = 1. + spike * (.08 + .5 * r * r * r), size = 1. + .5 * max(spike, 0.);
@@ -170,7 +166,7 @@
     void main() {}`;
   const FRAGMENT = HEAD + STATE + NOISE + `
     in vec3 vPos, vNor, vCol, vLocal, vPiv, vInfo; in vec4 vLit; out vec4 color;
-    uniform float uState[20], uTime; uniform vec3 uEye, uSun, uLampAt; uniform sampler2D uVinyl; uniform sampler2D uShadow;
+    uniform float uState[19], uTime; uniform vec3 uEye, uSun, uLampAt; uniform sampler2D uVinyl; uniform sampler2D uShadow;
     float shade(float bias) {
       vec3 s = vLit.xyz / vLit.w * .5 + .5; if (s.x < 0. || s.y < 0. || s.x > 1. || s.y > 1. || s.z > 1.) return 1.;
       // Compared by hand: built-in depth comparison is not dependable on every phone.
@@ -473,15 +469,13 @@
 
   // The camera sits at a fixed angle and frames the record on any screen.
   let view, eye, right, up;
-  function aim(roll, shakeX, shakeY, target, close) {
-    const aspect = width / height, wide = Math.max(1.36, 1.17 / aspect), lift = aspect < 1 ? 0.02 : 0.32;
-    const body = Math.max(0.46, 0.46 / aspect), half = Math.exp(mix(Math.log(wide), Math.log(body), close));
-    const tilt = mix(0.68, 0.3, close), away = half * mix(7 / wide, 3.2, close);
-    const at = [0, lift * Math.cos(0.68), -lift * Math.sin(0.68)].map((x, i) => mix(x, target[i], close));
+  function aim(roll, shakeX, shakeY) {
+    const tilt = 0.68, away = 7, aspect = width / height;
+    const half = Math.max(1.36, 1.17 / aspect), lift = aspect < 1 ? 0.02 : 0.32;
+    const at = [0, lift * Math.cos(tilt), -lift * Math.sin(tilt)];
     eye = [at[0], at[1] + away * Math.sin(tilt), at[2] + away * Math.cos(tilt)];
-    // Close up, whatever stands right before the lens is cut away.
-    const near = Math.max(away * 0.1, away - mix(5, 1, close)), distant = away + 9;
-    const camera = look(eye, at), f = away / half, c = Math.cos(roll), s = Math.sin(roll);
+    const camera = look(eye, at), f = away / half, near = 2, distant = 16;
+    const c = Math.cos(roll), s = Math.sin(roll);
     right = camera.x.map((x, i) => c * x + s * camera.y[i]);
     up = camera.x.map((x, i) => c * camera.y[i] - s * x);
     view = times([f / aspect * c, f * s, 0, 0, -f / aspect * s, f * c, 0, 0, 0, 0, (distant + near) / (near - distant), -1, 0, 0, 2 * distant * near / (near - distant), 0], camera.matrix);
@@ -556,8 +550,7 @@
     const wild = now.neon * 0.35, tip = rolled(-0.16 * now.lean + 0.03 * now.jolt + 0.02 * wild * Math.sin(time * 3.5), 0.05 * now.lean, 0.17 * now.lean);
     const shake = 0.02 * now.jolt + 0.006 * wild;
     const spin = times(tip, turned(turning(t), 0, 0, 0));
-    const target = [0, 1, 2].map(i => spin[4 + i] * 0.3 + spin[12 + i]);
-    aim(0.055 * now.lean, shake * Math.sin(time * 31), shake * Math.sin(time * 37 + 1), target, shot(t));
+    aim(0.055 * now.lean, shake * Math.sin(time * 31), shake * Math.sin(time * 37 + 1));
 
     // 1. Depth as seen from the light, for shadows.
     gl.bindFramebuffer(gl.FRAMEBUFFER, targets.shadowBuffer);
